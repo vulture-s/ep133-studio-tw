@@ -5,6 +5,7 @@ import { Slider } from "@ep133/ui/slider";
 import { type DragEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import type { PadSettings, SampleDirectoryEntry } from "@/api/types";
 import { drawWave } from "@/components/sounds/design-draw";
+import { pick } from "@/i18n";
 import { useI18n } from "@/stores/i18n-store";
 
 interface Props {
@@ -57,7 +58,7 @@ export function SampleLibraryInspector({
   onTrim,
 }: Props) {
   const { locale, messages } = useI18n();
-  const t = (zh: string, en: string) => (locale === "zh-CN" ? zh : en);
+  const t = (zhCN: string, en: string, zhTW: string) => pick(locale, { en, zhCN, zhTW });
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const waveform = useRef<HTMLDivElement | null>(null);
   const assigned = Boolean(sound && pad?.sound === sound.slot);
@@ -122,20 +123,23 @@ export function SampleLibraryInspector({
   return (
     <section
       className="min-w-0 space-y-2.5 rounded-sm border border-line bg-te-plate p-2.5"
-      aria-label={t("Pad 与波形", "Pads and waveform")}
+      aria-label={t("Pad 与波形", "Pads and waveform", "Pad 與波形")}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono font-semibold text-te-ink">
-          {project === null ? t("真机 Pad", "Device pads") : `P${project} · ${selectedPad}`}
+          {project === null ? t("真机 Pad", "Device pads", "真機 Pad") : `P${project} · ${selectedPad}`}
         </span>
-        <fieldset className="m-0 flex gap-1 border-0 p-0" aria-label={t("Pad 分组", "Pad groups")}>
+        <fieldset
+          className="m-0 flex gap-1 border-0 p-0"
+          aria-label={t("Pad 分组", "Pad groups", "Pad 群組")}
+        >
           {GROUPS.map((next) => (
             <Button
               key={next}
               type="button"
               size="xs"
               variant={group === next ? "dark" : "outline"}
-              aria-label={t(`打开 ${next} 组`, `Open group ${next}`)}
+              aria-label={t(`打开 ${next} 组`, `Open group ${next}`, `開啟 ${next} 組`)}
               aria-pressed={group === next}
               className={dropPad === next ? "ring-2 ring-te-orange" : ""}
               onClick={() => onGroup(next)}
@@ -150,7 +154,7 @@ export function SampleLibraryInspector({
       </div>
       <fieldset
         className="m-0 grid grid-cols-3 gap-1 border-0 p-0"
-        aria-label={t("分配目标", "Assignment targets")}
+        aria-label={t("分配目标", "Assignment targets", "分配目標")}
       >
         {PAD_ROWS.flat().map((key) => {
           const label = group + key;
@@ -179,7 +183,7 @@ export function SampleLibraryInspector({
               <span className="block truncate text-[10px] leading-4 opacity-80">
                 {current?.name ||
                   (current?.sound
-                    ? t("已分配", "Assigned")
+                    ? t("已分配", "Assigned", "已分配")
                     : current
                       ? messages.device.padEmpty
                       : messages.device.padUnread)}
@@ -199,7 +203,7 @@ export function SampleLibraryInspector({
               if (target) onLocatePad(target);
             }}
           >
-            {t(`定位 ${linkedPads[0]}`, `Locate ${linkedPads[0]}`)}
+            {t(`定位 ${linkedPads[0]}`, `Locate ${linkedPads[0]}`, `定位 ${linkedPads[0]}`)}
           </Button>
         )}
         <Button
@@ -209,7 +213,7 @@ export function SampleLibraryInspector({
           disabled={locked || !selection.length || project === null}
           onClick={onAssign}
         >
-          {t(`分配到 ${selectedPad}`, `Assign to ${selectedPad}`)}
+          {t(`分配到 ${selectedPad}`, `Assign to ${selectedPad}`, `分配到 ${selectedPad}`)}
         </Button>
         {selection.length > 1 && (
           <Button
@@ -219,7 +223,7 @@ export function SampleLibraryInspector({
             disabled={locked || project === null}
             onClick={onAssignGroup}
           >
-            {t(`按顺序分配到 ${group} 组`, `Assign in order to group ${group}`)}
+            {t(`按顺序分配到 ${group} 组`, `Assign in order to group ${group}`, `依序分配到 ${group} 組`)}
           </Button>
         )}
       </div>
@@ -227,7 +231,7 @@ export function SampleLibraryInspector({
       <div className="space-y-2 border-t border-te-line-soft pt-2">
         <div className="flex min-w-0 items-baseline justify-between gap-2">
           <span className="truncate font-semibold text-te-ink">
-            {sound?.name ?? t("选择采样以查看波形", "Select a sample to inspect")}
+            {sound?.name ?? t("选择采样以查看波形", "Select a sample to inspect", "選擇採樣以檢視波形")}
           </span>
           {sound && (
             <span className="shrink-0 font-num text-[10px] tabular-nums text-te-ink-2">
@@ -242,7 +246,7 @@ export function SampleLibraryInspector({
           {sound && !wave && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-2 text-center font-mono text-[10px] text-te-screen-text/80">
               {waveLoading ? (
-                <span role="status">{t("正在读取波形…", "Reading waveform…")}</span>
+                <span role="status">{t("正在读取波形…", "Reading waveform…", "正在讀取波形…")}</span>
               ) : (
                 <>
                   {waveError && (
@@ -251,7 +255,7 @@ export function SampleLibraryInspector({
                     </span>
                   )}
                   <Button type="button" size="xs" variant="dark" disabled={locked} onClick={onShowWave}>
-                    {waveError ? t("重试", "Retry") : t("查看波形", "Show waveform")}
+                    {waveError ? t("重试", "Retry", "重試") : t("查看波形", "Show waveform", "檢視波形")}
                   </Button>
                 </>
               )}
@@ -282,7 +286,7 @@ export function SampleLibraryInspector({
             <div className="grid grid-cols-[2rem_minmax(0,1fr)_3.8rem] items-center gap-2 font-mono text-[10px]">
               <span>IN</span>
               <Slider
-                aria-label={t("裁剪起点", "Trim start")}
+                aria-label={t("裁剪起点", "Trim start", "裁剪起點")}
                 value={trim.start}
                 max={Math.max(1, trim.end - 1)}
                 disabled={locked || trim.end <= 1}
@@ -291,7 +295,7 @@ export function SampleLibraryInspector({
               <span className="text-right">{(trim.start / (sampleRate ?? 46875)).toFixed(3)} s</span>
               <span>OUT</span>
               <Slider
-                aria-label={t("裁剪终点", "Trim end")}
+                aria-label={t("裁剪终点", "Trim end", "裁剪終點")}
                 value={trim.end}
                 min={Math.min(frames - 1, trim.start + 1)}
                 max={frames}
@@ -310,7 +314,7 @@ export function SampleLibraryInspector({
               }
               onClick={() => onTrim(trim.start, trim.end)}
             >
-              {t(`保存 ${selectedPad} 裁剪`, `Save trim for ${selectedPad}`)}
+              {t(`保存 ${selectedPad} 裁剪`, `Save trim for ${selectedPad}`, `儲存 ${selectedPad} 裁剪`)}
             </Button>
           </div>
         )}

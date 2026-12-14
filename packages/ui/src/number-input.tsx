@@ -51,7 +51,7 @@ export function NumberInputGroup({
       data-slot="number-input-group"
       className={(state) =>
         cn(
-          "inline-flex h-7 items-center overflow-hidden rounded-md border border-line bg-white text-te-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] transition-colors hover:border-line-strong focus-within:border-te-orange focus-within:ring-2 focus-within:ring-te-orange/30 has-[[aria-invalid=true]]:border-te-red has-[[aria-invalid=true]]:ring-2 has-[[aria-invalid=true]]:ring-te-red/20 data-[disabled]:opacity-45 data-[disabled]:pointer-events-none",
+          "inline-flex h-7 items-center overflow-hidden rounded-md border border-line bg-te-white text-te-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] transition-colors hover:border-line-strong focus-within:border-te-orange focus-within:ring-2 focus-within:ring-te-orange/30 has-[[aria-invalid=true]]:border-te-red has-[[aria-invalid=true]]:ring-2 has-[[aria-invalid=true]]:ring-te-red/20 data-[disabled]:opacity-45 data-[disabled]:pointer-events-none",
           typeof className === "function" ? className(state) : className,
         )
       }

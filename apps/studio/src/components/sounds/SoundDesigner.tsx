@@ -11,6 +11,7 @@ import { drawSpectrogram, drawSpectrum, drawWave } from "@/components/sounds/des
 import { KitTab } from "@/components/sounds/KitTab";
 import { SampleTab } from "@/components/sounds/SampleTab";
 import { useConfirmAction } from "@/components/sounds/use-confirm-action";
+import { pick } from "@/i18n";
 import { type DesignerTab, LOCK_CHOICES, useDesignerStore } from "@/stores/designer-store";
 import { useI18n } from "@/stores/i18n-store";
 import { useStudioStore } from "@/stores/studio-store";
@@ -25,7 +26,6 @@ function variationKey(name: string, layersLen: number, firstPitch: number): stri
 
 export function SoundDesigner() {
   const { locale, messages } = useI18n();
-  const isZh = locale === "zh-CN";
   const isSoundsView = useStudioStore((s) => s.view === "sounds");
 
   const loaded = useDesignerStore((s) => s.loaded);
@@ -173,20 +173,27 @@ export function SoundDesigner() {
       })()
     : [];
 
+  const similarList = preview ? preview.similar.map((s) => `${s.slot} ${s.name}`).join(" · ") : "";
   const similarSummary = preview
     ? preview.similar.length > 0
-      ? isZh
-        ? `机内最相近：${preview.similar.map((s) => `${s.slot} ${s.name}`).join(" · ")}`
-        : `Closest on device: ${preview.similar.map((s) => `${s.slot} ${s.name}`).join(" · ")}`
+      ? pick(locale, {
+          en: `Closest on device: ${similarList}`,
+          zhCN: `机内最相近：${similarList}`,
+          zhTW: `機內最接近：${similarList}`,
+        })
       : preview.fingerprints?.building
-        ? isZh
-          ? "正在比对 EP-133 机内音色…"
-          : "Comparing with EP-133 sounds…"
+        ? pick(locale, {
+            en: "Comparing with EP-133 sounds…",
+            zhCN: "正在比对 EP-133 机内音色…",
+            zhTW: "正在比對 EP-133 機內音色…",
+          })
         : preview.fingerprints?.ready
           ? ""
-          : isZh
-            ? "备份真机采样后可比对机内相近音色"
-            : "Back up device to compare with its sounds"
+          : pick(locale, {
+              en: "Back up device to compare with its sounds",
+              zhCN: "备份真机采样后可比对机内相近音色",
+              zhTW: "先備份真機採樣，才能比對機內相近的音色",
+            })
     : "";
 
   const slotNumber = uploadSlot.trim() ? Number(uploadSlot) : null;

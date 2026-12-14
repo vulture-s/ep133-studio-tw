@@ -1,6 +1,6 @@
 import { MotionConfig } from "@ep133/ui/motion";
 import { Tabs, TabsPanel } from "@ep133/ui/tabs";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Ep133Unit } from "@/components/beat/Ep133Unit";
 import { PatternEditor } from "@/components/beat/PatternEditor";
 import { PatternList } from "@/components/beat/PatternList";
@@ -32,6 +32,11 @@ import type { ModuleId, ViewId } from "@/stores/layout-store";
 import { usePadsStore } from "@/stores/pads-store";
 import { useSongStore } from "@/stores/song-store";
 import { useStudioStore } from "@/stores/studio-store";
+
+// Loaded on demand: keeps the offline project decoder (and its fflate import) out of the main chunk.
+const DeviceProjectsPanel = lazy(() =>
+  import("@/components/device/DeviceProjectsPanel").then((m) => ({ default: m.DeviceProjectsPanel })),
+);
 
 const VIEWS: readonly ViewId[] = ["beat", "song", "sounds", "device", "learn"];
 
@@ -82,6 +87,12 @@ function ModuleBody({ id }: { id: ModuleId }) {
       return <MidiMonitorPanel />;
     case "backup":
       return <SamplesBackupAliasesPanel />;
+    case "device-projects":
+      return (
+        <Suspense fallback={<p className="font-mono text-xs text-te-muted">Loading…</p>}>
+          <DeviceProjectsPanel />
+        </Suspense>
+      );
     case "learn-unit":
       return <LearnHardwareUnit />;
     case "tutorial":

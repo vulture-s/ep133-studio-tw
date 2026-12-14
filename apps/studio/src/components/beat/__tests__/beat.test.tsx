@@ -177,7 +177,8 @@ describe("M2 beat view components", () => {
     vi.unstubAllGlobals();
   });
 
-  it("switches EP-133 groups, auditions pads, drags Knob X BPM, toggles loop, and adjusts tempo with -/+", async () => {
+  // Panel parity P1: −/+ and Knob X only change BPM in TEMPO mode; loop moved to SHIFT+TEMPO.
+  it("switches EP-133 groups, auditions pads, sets BPM with −/+ and Knob X in TEMPO mode, and loops with SHIFT+TEMPO", async () => {
     render(<Ep133Unit />);
 
     expect(screen.getByRole("img", { name: "EP-133 Super Segment Display" })).toBeInTheDocument();
@@ -204,18 +205,78 @@ describe("M2 beat view components", () => {
       );
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Tempo plus 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Plus" })); // MAIN: step cursor, not BPM
+    expect(useEditorStore.getState().model?.bpm).toBe(96);
+    fireEvent.click(screen.getByRole("button", { name: "Tempo / Loop" }));
+    fireEvent.click(screen.getByRole("button", { name: "Plus" }));
     expect(useEditorStore.getState().model?.bpm).toBe(97);
 
-    const knobX = screen.getByRole("button", { name: "Knob X: BPM" });
+    const knobX = screen.getByRole("button", { name: "Knob X: BPM" }); // TEMPO mode
     fireEvent.pointerDown(knobX, { clientY: 200 });
     fireEvent.pointerMove(window, { clientY: 180 });
     fireEvent.pointerUp(window);
     expect(useEditorStore.getState().model?.bpm).toBe(107);
 
     const prevLoop = useStudioStore.getState().loop;
-    fireEvent.click(screen.getByRole("button", { name: "Toggle pattern loop" }));
-    expect(useStudioStore.getState().loop).toBe(!prevLoop);
+    fireEvent.click(screen.getByRole("button", { name: "Tempo / Loop" }));
+    expect(useStudioStore.getState().loop).toBe(prevLoop);
+    fireEvent.click(screen.getByRole("button", { name: "Shift modifier" }));
+    useStudioStore.getState().setLoop(false);
+    fireEvent.click(screen.getByRole("button", { name: "Tempo / Loop" }));
+    // P5 (7.7): SHIFT + TEMPO captures a loop (approx) and keeps pattern looping on.
+    expect(useStudioStore.getState().loop).toBe(true);
+    expect(screen.getByRole("button", { name: "Shift modifier" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("plays pads from the numeric keypad and letter block, switches groups, and never retriggers a held key", async () => {
+    useEditorStore.getState().toggleKeyboardPads(true);
+    render(<Ep133Unit />);
+    const auditioned = () =>
+      fetchMock.mock.calls
+        .filter(([url]) => String(url).includes("/api/audition"))
+        .map(([, init]) => JSON.parse(String((init as RequestInit).body)).sound);
+
+    fireEvent.keyDown(window, { code: "Numpad7", key: "7" });
+    fireEvent.keyUp(window, { code: "Numpad7", key: "7" });
+    fireEvent.keyDown(window, { code: "Digit1", key: "1" });
+    fireEvent.keyUp(window, { code: "Digit1", key: "1" });
+    await waitFor(() => expect(auditioned()).toEqual(["A7", "A7"]));
+
+    fireEvent.keyDown(window, { code: "NumpadAdd", key: "+" });
+    fireEvent.keyUp(window, { code: "NumpadAdd", key: "+" });
+    expect(screen.getByRole("button", { name: "Select group D" })).toHaveAttribute("aria-pressed", "true");
+
+    const pad = screen.getByRole("button", { name: /Pad D1/i });
+    fireEvent.keyDown(window, { code: "Numpad1", key: "1" });
+    expect(pad).toHaveClass("kbd-down");
+    fireEvent.keyDown(window, { code: "Numpad1", key: "1", repeat: true });
+    fireEvent.keyDown(window, { code: "Numpad1", key: "1" });
+    fireEvent.keyUp(window, { code: "Numpad1", key: "1" });
+    expect(pad).not.toHaveClass("kbd-down");
+    await waitFor(() => expect(auditioned()).toEqual(["A7", "A7", "D1"]));
+
+    const velocities = () =>
+      fetchMock.mock.calls
+        .filter(([url]) => String(url).includes("/api/audition"))
+        .map(([, init]) => JSON.parse(String((init as RequestInit).body)).velocity);
+    fireEvent.keyDown(window, { code: "Numpad2", key: "@", shiftKey: true });
+    fireEvent.keyUp(window, { code: "Numpad2", key: "@", shiftKey: true });
+    await waitFor(() => expect(velocities()).toEqual([undefined, undefined, undefined, 127]));
+  });
+
+  it("fires hardware keys on press, not on release, and still honours keyboard activation", () => {
+    render(<Ep133Unit />);
+    fireEvent.click(screen.getByRole("button", { name: "Tempo / Loop" })); // −/+ = BPM in TEMPO mode
+    const plus = screen.getByRole("button", { name: "Plus" });
+    const start = useEditorStore.getState().model?.bpm ?? 0;
+
+    fireEvent.pointerDown(plus, { button: 0, isPrimary: true });
+    expect(useEditorStore.getState().model?.bpm).toBe(start + 1);
+    fireEvent.click(plus, { detail: 1 }); // the native click after release
+    expect(useEditorStore.getState().model?.bpm).toBe(start + 1);
+
+    fireEvent.click(plus, { detail: 0 }); // Enter / Space
+    expect(useEditorStore.getState().model?.bpm).toBe(start + 2);
   });
 
   it("shows a confirmed empty device pad and restores aliases in the browser simulator", () => {
@@ -314,28 +375,47 @@ describe("M2 beat view components", () => {
       await useEditorStore.getState().checkText();
     });
 
-    // TIMING cycles 1/16 -> 1/16T
+    // TIMING enters timing mode (grid untouched); Knob X then steps the note interval 1/16 -> 1/16T
     const timingBtn = screen.getByRole("button", { name: "Timing / Correct" });
     fireEvent.mouseEnter(timingBtn);
     expect(screen.getByText("TIMING / CORRECT")).toBeInTheDocument();
     fireEvent.click(timingBtn);
+    expect(useEditorStore.getState().model?.grid).toBe("1/16");
+    fireEvent.pointerDown(screen.getByRole("button", { name: /Knob X: Note interval/ }), { clientY: 200 });
+    fireEvent.pointerMove(window, { clientY: 186 });
+    fireEvent.pointerUp(window);
     expect(useEditorStore.getState().model?.grid).toBe("1/16T");
 
-    // ERASE sets brush to ".", SHIFT + ERASE jumps to Device view
+    // P2 (audit 3.1): a plain ERASE click no longer switches the grid brush (the brush
+    // palette in StepGrid still does); SHIFT + ERASE jumps to the Device view (近似 system).
     const eraseBtn = screen.getByRole("button", { name: "Erase / System" });
     fireEvent.click(eraseBtn);
-    expect(useEditorStore.getState().brush).toBe(".");
+    expect(useEditorStore.getState().brush).toBe("cycle");
 
     fireEvent.click(screen.getByRole("button", { name: "Shift modifier" }));
     fireEvent.click(eraseBtn);
-    expect(useStudioStore.getState().view).toBe("device");
+    // SHIFT + ERASE = the panel's local SYSTEM menu (P8c); the view stays put.
+    expect(useStudioStore.getState().view).not.toBe("device");
+    // Leave SYSTEM: SHIFT + ENTER.
+    fireEvent.click(screen.getByRole("button", { name: "Shift modifier" }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: /Pad AEnter|Pad A Enter|Pad AENTER/i }));
+    fireEvent.pointerUp(screen.getByRole("button", { name: /Pad AEnter|Pad A Enter|Pad AENTER/i }));
 
-    // KEYS shows musical notes across the 12 pads
+    // KEYS shows musical notes across the 12 pads (P3: the KEYS keyboard starts at C3, 推定)
     fireEvent.click(screen.getByRole("button", { name: "Keys chromatic mode" }));
-    expect(screen.getByRole("button", { name: /Pad A\./i })).toHaveTextContent("C2");
+    expect(screen.getByRole("button", { name: /Pad A\./i })).toHaveTextContent("C3");
+    // KEYS again leaves KEYS mode (pads play their own sounds again).
+    fireEvent.click(screen.getByRole("button", { name: "Keys chromatic mode" }));
 
-    // FADER cycles target LEVEL -> PITCH
-    fireEvent.click(screen.getByRole("button", { name: "Fader target" }));
+    // P4: a FADER click no longer cycles; hold FADER + pad 8 picks PITCH (§4.5, §9.4)
+    const faderKey = screen.getByRole("button", { name: "Fader target" });
+    fireEvent.click(faderKey);
+    expect(screen.queryByText(/FADER: PITCH/i)).toBeNull();
+    const pad8 = screen.getByRole("button", { name: /Pad A8\b/i });
+    fireEvent.pointerDown(faderKey, { button: 0, isPrimary: true, pointerId: 91 });
+    fireEvent.pointerDown(pad8, { button: 0, isPrimary: true, pointerId: 92 });
+    fireEvent.pointerUp(pad8, { button: 0, pointerId: 92 });
+    fireEvent.pointerUp(faderKey, { button: 0, pointerId: 91 });
     expect(screen.getByText(/FADER: PITCH/i)).toBeInTheDocument();
 
     // RECORD arm + pad click writes a hit into the step sequencer

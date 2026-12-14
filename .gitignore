@@ -47,5 +47,7 @@ Thumbs.db
 *.midi
 *.pak
 *.ppak
+# Synthetic, builder-generated parser fixtures (no user data; see build-fixture.ts)
+!apps/studio/src/domain/device-projects/__fixtures__/minimal-project.ppak
 *.syx
 *.wav

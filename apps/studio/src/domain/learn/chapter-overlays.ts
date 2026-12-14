@@ -118,11 +118,17 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "P.06",
         activeMode: "main",
-        caption: "选中 6 号空项目（P.01–P.05 为出厂工程，P.06–P.09 为空白）",
+        caption:
+          "按住 MAIN + 6（鼠标：长按 MAIN 锁住，近似）切到 6 号工程；Studio 里是本机工程暂存格，不切真机（近似）",
+        captionEn:
+          "Hold MAIN + 6 (mouse: long-press MAIN to keep it held, approx.) to switch to project 6; in Studio this is a local project slot and the unit's project is not switched (approx.)",
       },
       theoryNote: {
         title: "为什么要从空项目（6–9）开始？",
-        body: "EP-133 出厂把前 5 个项目占满了演示曲目。选一个空项目可以避免误改出厂预设，也让你清楚每一组打击垫到底装进了什么音色。",
+        titleEn: "Why start from an empty project (6–9)?",
+        body: "常见说法是出厂 1–5 号放了示范曲、6–9 号为空（手册未载，待实机核对）。选一个空工程可以避免误改既有内容。",
+        bodyEn:
+          "It is often said that projects 1–5 ship with demo songs and 6–9 are empty (not in the manual — assumed, verify on the unit). Picking an empty project keeps you from overwriting existing material.",
       },
       verify: { kind: "device_project", min: 6, max: 9 },
     },
@@ -139,10 +145,14 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
         digits: "014",
         activeMode: "sound",
         caption: "SOUND 浏览模式：数字代表当前打击垫选中的机内采样编号",
+        captionEn: "SOUND browse mode: the number is the built-in sample assigned to the selected pad",
       },
       theoryNote: {
         title: "先选底鼓、军鼓与踩镲三件核心",
+        titleEn: "Start with the three essentials: kick, snare and hi-hat",
         body: "新手不需要一下子填满 12 个垫子：通常在 A 组 . 放底鼓（Kick）、1 放军鼓（Snare）、4 放踩镲（Hi-Hat），就足够搭出大多数现代流行或嘻哈鼓点。",
+        bodyEn:
+          "You don't need to fill all 12 pads at once: a kick on Group A pad ., a snare on 1 and a hi-hat on 4 are enough to build most modern pop or hip-hop beats.",
       },
       verify: { kind: "device_pad_sound_changed", pad: "A." },
     },
@@ -158,10 +168,14 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
         digits: "042",
         activeMode: "sound",
         caption: "A=鼓组 / B=贝斯 / C=旋律 / D=循环与自录采样",
+        captionEn: "A = drums / B = bass / C = melody / D = loops and your own samples",
       },
       theoryNote: {
         title: "按音高与职责分清四个 Group",
+        titleEn: "Split the four groups by pitch range and role",
         body: "同一时刻每组内部是 12 个独立通道，但分开 A/B/C/D 四组后，后续可以用左侧推子分别控制整组音量，也可以在 Scene 里单独静音某一组来做段落变化。",
+        bodyEn:
+          "Each group has 12 independent pads, and keeping drums, bass, melody and samples in groups A/B/C/D means you can later set each group's level with the fader, or mute a whole group in a Scene to change sections.",
       },
       verify: { kind: "device_group", group: "B" },
     },
@@ -171,10 +185,14 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
         digits: "1.1.1",
         activeMode: "main",
         caption: "主界面显示当前「小节 . 拍 . 步」位置，默认从 1.1.1 起步",
+        captionEn: "The main screen shows the BAR . BEAT . STEP position, starting at 1.1.1",
       },
       theoryNote: {
         title: "怎么读懂 1.1.1 坐标",
+        titleEn: "How to read the 1.1.1 position",
         body: "第一位是第几小节（Bar），第二位是该小节的第几拍（Beat，常见 4/4 拍共 4 拍），第三位是拍内的细分步进位置（Step）。",
+        bodyEn:
+          "The first number is the bar, the second is the beat within that bar (4 beats in common 4/4 time), and the third is the step subdivision within the beat.",
       },
       verify: { kind: "virtual_control_action", controls: ["MAIN"] },
     },
@@ -183,16 +201,22 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "rEc",
         activeMode: "main",
-        caption: "先点 RECORD 再点 PLAY：听到 4 拍预备拍后开始实时录音",
+        caption: "先点 RECORD 再点 PLAY：4 拍预备拍后开始录音；两键同时按＝没有预备拍直接录",
+        captionEn:
+          "Press RECORD, then PLAY: recording starts after a 4-beat count-in; pressing both together records straight away with no count-in",
       },
       theoryNote: {
         title: "为什么会有四拍预备拍（Count-in）？",
+        titleEn: "Why is there a four-beat count-in?",
         body: "那四下滴答声帮你提前对准速度心里默数「1-2-3-4」，保证你第一下敲底鼓时正好落在大拍第 1 拍上，不会总慢半拍。",
+        bodyEn:
+          'The four clicks let you lock onto the tempo and count "1-2-3-4" in your head, so your first kick lands right on beat 1 instead of half a beat late.',
       },
       demos: [
         {
           id: "7.1-live-drums",
           label: "示范：经典四踩 + 反拍军鼓",
+          labelEn: "Demo: classic four-on-the-floor + backbeat snare",
           bpm: 116,
           swing: 50,
           notationText: DEMO_FOUR_ON_FLOOR_WITH_BACKBEAT,
@@ -207,11 +231,14 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
         { id: "PLUS", intent: "press" },
       ],
       screenPreview: {
-        digits: "LN.1",
+        digits: "2",
         activeMode: "main",
-        caption: "按住 RECORD + 点按 + 可把片段从 1 小节加长到 2 或 4 小节",
+        caption:
+          "按住 RECORD + 点按 +（鼠标：长按 RECORD 锁住，近似；或先点 RECORD 待命再点 +）一次加一小节，屏幕显示小节数",
+        captionEn:
+          "Hold RECORD + press + (mouse: long-press RECORD to keep it held, approx.; or press RECORD once to arm, then +) to add one bar at a time; the screen shows the bar count",
       },
-      verify: { kind: "virtual_control_action", controls: ["RECORD", "PLUS"] },
+      verify: { kind: "panel_combo", hold: ["RECORD"], press: ["PLUS"] },
     },
     {
       stepAnchor: "step-7",
@@ -220,13 +247,18 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
         { id: "KEYS", intent: "press" },
       ],
       screenPreview: {
-        digits: "C-b",
+        digits: "C3",
         activeMode: "keys",
-        caption: "KEYS 模式：把选中的贝斯音色按音阶铺到 12 枚打击垫上",
+        caption: "先按一个打击垫（选中音色）再按 KEYS：12 个打击垫用这个音色的不同音高发声",
+        captionEn:
+          "Press a pad first (to pick the sound), then KEYS: the 12 pads play that sound at different pitches",
       },
       theoryNote: {
         title: "KEYS 模式是怎么弹贝斯和旋律的？",
-        body: "平时每枚打击垫放不同音色；开启 KEYS 后，12 枚打击垫变成一套小型钢琴键，对应当前选中那一个音色的不同音高。",
+        titleEn: "How does KEYS mode play bass and melodies?",
+        body: "平时每枚打击垫放不同音色；先按一个打击垫再开 KEYS，12 枚打击垫就变成这个音色的 12 个音高（预设半音阶，C3 起排列为推定）。按住 KEYS + −／+ 换八度，按住 KEYS + Y 换音阶。",
+        bodyEn:
+          "Normally each pad holds a different sound; press a pad and then KEYS, and the 12 pads become 12 pitches of that sound (chromatic by default; the layout from C3 is assumed — verify on the unit). Hold KEYS + − / + to change octave, hold KEYS + Y to change scale.",
       },
       verify: { kind: "device_group", group: "B" },
     },
@@ -236,11 +268,14 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
         digits: "rEc",
         activeMode: "main",
         caption: "先 PLAY 跟着鼓点练习贝斯走向，找准后再 RECORD + PLAY 写入",
+        captionEn:
+          "Press PLAY and practise the bass line over the drums; once it feels right, record it with RECORD + PLAY",
       },
       demos: [
         {
           id: "7.1-drum-bass",
           label: "示范：鼓组配合简单贝斯线",
+          labelEn: "Demo: drums with a simple bass line",
           bpm: 112,
           swing: 52,
           notationText: DEMO_DRUM_PLUS_BASS,
@@ -255,9 +290,10 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
         { id: "KEYS", intent: "press" },
       ],
       screenPreview: {
-        digits: "C-b",
+        digits: "C3",
         activeMode: "keys",
-        caption: "切换到 C 组旋律音色并开启 KEYS 键盘模式",
+        caption: "切到 C 组，先按一个旋律音色的打击垫，再按 KEYS",
+        captionEn: "Switch to Group C, press a pad with a melodic sound, then press KEYS",
       },
       verify: { kind: "device_group", group: "C" },
     },
@@ -267,11 +303,13 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
         digits: "rEc",
         activeMode: "main",
         caption: "在鼓组与贝斯的底子上叠加 1–2 个短乐句即可，留出呼吸空间",
+        captionEn: "One or two short phrases over the drums and bass are enough — leave room to breathe",
       },
       demos: [
         {
           id: "7.1-full-loop",
           label: "示范：鼓 + 贝斯 + 旋律三声部",
+          labelEn: "Demo: drums + bass + melody, three parts",
           bpm: 112,
           swing: 54,
           notationText: DEMO_FULL_BEAT,
@@ -288,7 +326,9 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "SMP",
         activeMode: null,
-        caption: "D 组进入 SAMPLE 准备录音：可录麦克风或 LINE IN 外部音源",
+        caption: "D 组进入 SAMPLE 准备录音（Studio 只能用浏览器麦克风或重录自己的输出，近似）",
+        captionEn:
+          "Group D enters SAMPLE, ready to record (Studio can only use the browser microphone or resample its own output, approx.)",
       },
       verify: { kind: "device_group", group: "D" },
     },
@@ -298,7 +338,9 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "rEc",
         activeMode: null,
-        caption: "按住闪烁的空打击垫即开始采样，松手立即结束录制",
+        caption: "按住空打击垫即开始采样，松手结束（Studio：存成本机浏览器的样本，不传到真机）",
+        captionEn:
+          "Hold an empty pad to start sampling, release to stop (Studio: stored as a local browser sample, never sent to the unit)",
       },
       verify: { kind: "manual" },
     },
@@ -309,6 +351,7 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
         digits: "1.1.1",
         activeMode: "main",
         caption: "回到 MAIN 主界面，把刚录好的采样录入当前节拍",
+        captionEn: "Return to the MAIN screen and play the new sample into the current beat",
       },
       verify: { kind: "virtual_control_action", controls: ["MAIN"] },
     },
@@ -321,11 +364,13 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
         { id: "PLUS", intent: "press" },
       ],
       screenPreview: {
-        digits: "F-1",
+        digits: "dLY",
         activeMode: "fx",
-        caption: "按 FX 后推高推子调整当前组发送量，− / + 切换主效果类型",
+        caption: "按 FX 进 FX 模式：− / + 换主效果，X / Y 调参数，推子＝这组送进效果的量（音色近似）",
+        captionEn:
+          "Press FX to enter FX mode: − / + change the master effect, X / Y adjust its parameters, the fader sets how much of this group is sent to the effect (sound approx.)",
       },
-      verify: { kind: "virtual_control_action", controls: ["FX"] },
+      verify: { kind: "panel_sequence", steps: ["FX", "PLUS"] },
     },
     {
       stepAnchor: "step-15",
@@ -335,11 +380,13 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
         { id: "PAD_1", intent: "press" },
       ],
       screenPreview: {
-        digits: "F-1",
+        digits: "dLY",
         activeMode: "fx",
-        caption: "播放时按住 FX 再按打击垫，即时触发 Punch-in FX 表演变化",
+        caption: "播放时按住 FX（鼠标：长按 FX 锁住，近似）再按 1＝beat repeat；其余打击垫的效果为推定",
+        captionEn:
+          "While playing, hold FX (mouse: long-press FX to keep it held, approx.) and press 1 = beat repeat; the effects on the other pads are assumed — verify on the unit",
       },
-      verify: { kind: "virtual_control_action", controls: ["PLAY", "FX"] },
+      verify: { kind: "panel_combo", hold: ["FX"], press: ["PAD_1"] },
     },
     {
       stepAnchor: "step-16",
@@ -351,12 +398,17 @@ export const CHAPTER_7_1_OVERLAY: ChapterOverlay = {
         digits: "Cmt",
         activeMode: "main",
         caption: "SHIFT + MAIN (COMMIT)：把当前片段定格为一幕 Scene，并复制到下一幕",
+        captionEn:
+          "SHIFT + MAIN (COMMIT): fixes the current pattern as a Scene and copies it to the next Scene",
       },
       theoryNote: {
         title: "Commit 是复制分镜，不是「保存后清零」",
+        titleEn: "COMMIT copies the Scene — it does not save and wipe",
         body: "按下 SHIFT + MAIN 后，机器会把刚才录好的 Scene 保存进工程，同时复制出一模一样的新 Scene 让你继续加料或做变奏，前面那段会完整保留下来。",
+        bodyEn:
+          "After SHIFT + MAIN, the unit stores the Scene you just recorded in the project and makes an identical copy for you to keep adding to or vary; the earlier section is kept intact.",
       },
-      verify: { kind: "virtual_control_action", controls: ["SHIFT", "MAIN"] },
+      verify: { kind: "panel_combo", hold: ["SHIFT"], press: ["MAIN"] },
     },
   ],
 };
@@ -373,11 +425,16 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "P.06",
         activeMode: "main",
-        caption: "按住 MAIN + 点按 PAD 6 切入空项目 P.06（随后可按 PLAY 边听边写）",
+        caption: "按住 MAIN + 6（鼠标：长按 MAIN 锁住，近似）切到 6 号工程；Studio 里是本机暂存格（近似）",
+        captionEn:
+          "Hold MAIN + 6 (mouse: long-press MAIN to keep it held, approx.) to switch to project 6; in Studio this is a local slot (approx.)",
       },
       theoryNote: {
         title: "实时录制 vs 步进音序有什么区别？",
+        titleEn: "Live recording vs step entry — what's the difference?",
         body: "7.1 是「跟着节拍器用手指实时打」；7.2 是「先把时间切成一格一格的坐标，一格格精准放进声音」。对节奏感还在培养中的新手，步进音序零门槛且最稳。",
+        bodyEn:
+          "7.1 has you play by hand along with the metronome; 7.2 cuts time into a grid of positions and places each sound precisely on a step. If your sense of rhythm is still developing, step entry is the easiest and steadiest way in.",
       },
       verify: { kind: "device_project", min: 6, max: 9 },
     },
@@ -394,6 +451,7 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
         digits: "014",
         activeMode: "sound",
         caption: "在 SOUND 下选中 A 组某枚打击垫，用 − / + 挑选采样",
+        captionEn: "In SOUND, select a pad in Group A and choose a sample with − / +",
       },
       verify: { kind: "device_pad_sound_changed", pad: "A." },
     },
@@ -409,6 +467,7 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
         digits: "042",
         activeMode: "sound",
         caption: "按鼓（A）/ 贝斯（B）/ 旋律（C）/ 采样（D）分工装填声部",
+        captionEn: "Load the parts by role: drums (A) / bass (B) / melody (C) / samples (D)",
       },
       verify: { kind: "device_group", group: "A" },
     },
@@ -418,6 +477,7 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
         digits: "1.1.1",
         activeMode: "main",
         caption: "按 MAIN 回到步进位置坐标视图，准备精准放音符",
+        captionEn: "Press MAIN to return to the step-position view, ready to place notes precisely",
       },
       verify: { kind: "virtual_control_action", controls: ["MAIN"] },
     },
@@ -430,9 +490,10 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "1.1.1",
         activeMode: "main",
-        caption: "SHIFT + − 直接把指针归零到第 1 小节 第 1 拍 第 1 步（1.1.1）",
+        caption: "SHIFT + − 一次退一小节；按住不放会连续退，直到 1.1.1",
+        captionEn: "SHIFT + − goes back one bar per press; hold it to keep going back, down to 1.1.1",
       },
-      verify: { kind: "virtual_control_action", controls: ["SHIFT", "MINUS"] },
+      verify: { kind: "panel_combo", hold: ["SHIFT"], press: ["MINUS"] },
     },
     {
       stepAnchor: "step-6",
@@ -444,8 +505,9 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
         digits: "1.1.1",
         activeMode: "main",
         caption: "按住 RECORD 同时点按目标打击垫，就把该音色盖章写进当前这一步",
+        captionEn: "Hold RECORD and press the target pad to stamp that sound onto the current step",
       },
-      verify: { kind: "virtual_control_action", controls: ["RECORD"] },
+      verify: { kind: "panel_combo", hold: ["RECORD"], press: ["PAD_DOT"] },
     },
     {
       stepAnchor: "step-7",
@@ -457,6 +519,7 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
         digits: "1.2.1",
         activeMode: "main",
         caption: "短按 − / + 在步进网格中前后挪动步子位置",
+        captionEn: "Tap − / + to move the step position back and forth in the step grid",
       },
       verify: { kind: "virtual_control_action", controls: ["PLUS"] },
     },
@@ -471,15 +534,20 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
         digits: "1.2.1",
         activeMode: "main",
         caption: "底鼓放 1.1.1 / 1.2.1 / 1.3.1 / 1.4.1，军鼓放 1.2.1 与 1.4.1",
+        captionEn: "Kick on 1.1.1 / 1.2.1 / 1.3.1 / 1.4.1, snare on 1.2.1 and 1.4.1",
       },
       theoryNote: {
         title: "5 秒听懂「四踩（Four-on-the-Floor）」与「反拍（Backbeat）」",
+        titleEn: "Hear four-on-the-floor and backbeat in 5 seconds",
         body: "1、2、3、4 每一整拍都敲底鼓叫「四踩」，带来稳步推进感；把军鼓放在第 2、4 拍而不是 1、3 拍，就是「反拍」，人听起来会自然点头。",
+        bodyEn:
+          "A kick on every beat — 1, 2, 3, 4 — is called four-on-the-floor and gives a steady forward drive; putting the snare on beats 2 and 4 instead of 1 and 3 is the backbeat, the thing that makes people nod along.",
       },
       demos: [
         {
           id: "7.2-four-on-floor",
           label: "A：只有四踩底鼓（1.1 / 1.2 / 1.3 / 1.4）",
+          labelEn: "A: four-on-the-floor kick only (1.1 / 1.2 / 1.3 / 1.4)",
           bpm: 116,
           swing: 50,
           notationText: DEMO_FOUR_ON_FLOOR,
@@ -487,6 +555,7 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
         {
           id: "7.2-backbeat",
           label: "B：加上 2、4 拍反拍军鼓",
+          labelEn: "B: add the backbeat snare on beats 2 and 4",
           bpm: 116,
           swing: 50,
           notationText: DEMO_FOUR_ON_FLOOR_WITH_BACKBEAT,
@@ -502,17 +571,23 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
       ],
       screenPreview: {
         digits: "16",
-        activeMode: "tempo",
-        caption: "按 TIMING 后转动橙色旋钮 X，在 1/8、1/16、1/16T、1/32 间切换网格粒度",
+        activeMode: null,
+        caption: "按 TIMING 后转动 X，在 8 种格值间切换（1/1、1/2、1/4、1/8、1/8T、1/16、1/16T、1/32）",
+        captionEn:
+          "Press TIMING, then turn X to step through the 8 note intervals (1/1, 1/2, 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32)",
       },
       theoryNote: {
         title: "步进时值（1/8 vs 1/16 vs 三连音）是什么？",
+        titleEn: "What is a note interval (1/8 vs 1/16 vs triplets)?",
         body: "时值决定一小节被切成几份：1/8 一拍分 2 格（适合快速写骨架）；1/16 一拍分 4 格（最常用）；带 T 的三连音（1/8T / 1/16T）适合 Shuffle 或 Trap 滚奏。",
+        bodyEn:
+          "The note interval sets how finely a bar is divided: 1/8 gives 2 steps per beat (good for sketching the skeleton quickly); 1/16 gives 4 steps per beat (the most common); the triplet intervals marked T (1/8T / 1/16T) suit shuffles and trap rolls.",
       },
       demos: [
         {
           id: "7.2-timing-8th",
           label: "A：1/8 步进网格（每拍 2 下踩镲）",
+          labelEn: "A: 1/8 step grid (2 hi-hats per beat)",
           bpm: 108,
           swing: 50,
           notationText: DEMO_TIMING_EIGHTH,
@@ -520,12 +595,13 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
         {
           id: "7.2-timing-16th",
           label: "B：1/16 步进网格（每拍 4 下踩镲）",
+          labelEn: "B: 1/16 step grid (4 hi-hats per beat)",
           bpm: 108,
           swing: 50,
           notationText: DEMO_TIMING_SIXTEENTH,
         },
       ],
-      verify: { kind: "virtual_control_action", controls: ["TIMING", "KNOB_X"] },
+      verify: { kind: "panel_sequence", steps: ["TIMING", "KNOB_X"] },
     },
     {
       stepAnchor: "step-10",
@@ -535,17 +611,23 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
       ],
       screenPreview: {
         digits: "62",
-        activeMode: "tempo",
-        caption: "按 TIMING 后转动灰色旋钮 Y，将 Swing 从 50% 推向 56%–64%",
+        activeMode: null,
+        caption: "按 TIMING 后转动 Y 调 Swing（只对 1/8 与 1/16 生效；Studio 范围 50–75 为推定）",
+        captionEn:
+          "Press TIMING, then turn Y to set swing (only applies to 1/8 and 1/16; Studio's 50–75 range is assumed — verify on the unit)",
       },
       theoryNote: {
         title: "为什么电脑写的鼓总有点机械？试试把 Swing 扭到 62%",
+        titleEn: "Why do programmed drums sound a bit mechanical? Try swing at 62%",
         body: "Swing = 50% 表示正拍与偶数半拍完全平分；增大 Swing 会把双数十六分音符稍微往后拖一点点（比如 62%），鼓组立刻多出真人的摇摆呼吸感。",
+        bodyEn:
+          "Swing at 50% splits the on-beat and off-beat steps exactly evenly; raising swing pushes the even-numbered sixteenths slightly later (for example 62%), and the groove immediately gains a human, swinging feel.",
       },
       demos: [
         {
           id: "7.2-swing-50",
           label: "A：Swing 50%（完全均分机械感）",
+          labelEn: "A: swing 50% (perfectly even, mechanical)",
           bpm: 96,
           swing: 50,
           notationText: DEMO_SWING_50,
@@ -553,12 +635,13 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
         {
           id: "7.2-swing-62",
           label: "B：Swing 62%（Lo-Fi / Boom Bap 摇摆感）",
+          labelEn: "B: swing 62% (lo-fi / boom bap swing)",
           bpm: 96,
           swing: 62,
           notationText: DEMO_SWING_62,
         },
       ],
-      verify: { kind: "virtual_control_action", controls: ["TIMING", "KNOB_Y"] },
+      verify: { kind: "panel_sequence", steps: ["TIMING", "KNOB_Y"] },
     },
     {
       stepAnchor: "step-11",
@@ -569,18 +652,21 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "16",
         activeMode: null,
-        caption: "按住 TIMING 并按住踩镲打击垫，机器会自动按当前时值连发触发",
+        caption: "按住 TIMING 再按住 4（鼠标：长按 TIMING 锁住，近似），按当前格值连发",
+        captionEn:
+          "Hold TIMING, then hold 4 (mouse: long-press TIMING to keep it held, approx.) to repeat at the current note interval",
       },
       demos: [
         {
           id: "7.2-note-repeat",
           label: "示范：Note Repeat 连续踩镲滚奏",
+          labelEn: "Demo: note repeat hi-hat roll",
           bpm: 114,
           swing: 52,
           notationText: DEMO_NOTE_REPEAT_HAT,
         },
       ],
-      verify: { kind: "virtual_control_action", controls: ["TIMING"] },
+      verify: { kind: "panel_combo", hold: ["TIMING"], press: ["PAD_4"] },
     },
     {
       stepAnchor: "step-12",
@@ -589,11 +675,12 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
         { id: "PLUS", intent: "press" },
       ],
       screenPreview: {
-        digits: "LN.2",
+        digits: "2",
         activeMode: "main",
-        caption: "按住 RECORD + 点按 + 可将当前组片段从 LN.1 延展到 LN.2 / LN.4",
+        caption: "按住 RECORD + 点按 + 一次加一小节，屏幕显示小节数",
+        captionEn: "Hold RECORD + press + to add one bar at a time; the screen shows the bar count",
       },
-      verify: { kind: "virtual_control_action", controls: ["RECORD", "PLUS"] },
+      verify: { kind: "panel_combo", hold: ["RECORD"], press: ["PLUS"] },
     },
     {
       stepAnchor: "step-13",
@@ -602,9 +689,10 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
         { id: "KEYS", intent: "press" },
       ],
       screenPreview: {
-        digits: "C-b",
+        digits: "C3",
         activeMode: "keys",
-        caption: "选 B 组贝斯音色后按 KEYS，开启音阶琴键布局",
+        caption: "选 B 组，先按贝斯音色的打击垫再按 KEYS，12 个打击垫变成它的音高",
+        captionEn: "Select Group B, press a pad with a bass sound, then KEYS: the 12 pads become its pitches",
       },
       verify: { kind: "device_group", group: "B" },
     },
@@ -619,6 +707,8 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
         digits: "1.1.1",
         activeMode: "main",
         caption: "可暂停后按住 RECORD + 音高打击垫逐格写入贝斯，或用 Count-in 实录",
+        captionEn:
+          "While stopped, hold RECORD + a pitch pad to write the bass step by step, or record it live with the count-in",
       },
       verify: { kind: "manual" },
     },
@@ -629,9 +719,10 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
         { id: "KEYS", intent: "press" },
       ],
       screenPreview: {
-        digits: "C-b",
+        digits: "C3",
         activeMode: "keys",
-        caption: "选 C 组旋律音色后开启 KEYS 试奏旋律线",
+        caption: "选 C 组，先按旋律音色的打击垫再开 KEYS 试奏",
+        captionEn: "Select Group C, press a pad with a melodic sound, then turn on KEYS and try it out",
       },
       verify: { kind: "device_group", group: "C" },
     },
@@ -646,6 +737,7 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
         digits: "1.1.1",
         activeMode: "main",
         caption: "逐格步进或实时写入主旋律声部",
+        captionEn: "Write the lead part step by step or record it live",
       },
       verify: { kind: "manual" },
     },
@@ -658,7 +750,9 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "SMP",
         activeMode: null,
-        caption: "切到 D 组并按 SAMPLE，按住空打击垫录制自己的采样",
+        caption: "切到 D 组并按 SAMPLE，按住空打击垫录音（Studio：浏览器麦克风，本机样本，近似）",
+        captionEn:
+          "Switch to Group D and press SAMPLE; hold an empty pad to record (Studio: browser microphone, local sample, approx.)",
       },
       verify: { kind: "device_group", group: "D" },
     },
@@ -669,6 +763,7 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
         digits: "1.1.1",
         activeMode: "main",
         caption: "返回 MAIN，把 D 组自录采样写入节拍空隙",
+        captionEn: "Return to MAIN and write Group D's own samples into the gaps in the beat",
       },
       verify: { kind: "virtual_control_action", controls: ["MAIN"] },
     },
@@ -682,14 +777,18 @@ export const CHAPTER_7_2_OVERLAY: ChapterOverlay = {
       ],
       screenPreview: {
         digits: "Cmt",
-        activeMode: "fx",
+        activeMode: "main",
         caption: "加上 FX 发送后，用 SHIFT + MAIN (COMMIT) 定格当前 Scene",
+        captionEn: "After adding FX sends, fix the current Scene with SHIFT + MAIN (COMMIT)",
       },
       theoryNote: {
         title: "Commit 与 Punch-in FX 的实战节奏",
-        body: "写完一段稳定的 Loop 后先执行一次 SHIFT + MAIN 提交 Scene，再用 PLAY + 按住 FX + 打击垫做即时表演破坏，这样永远有干净版本可以切回来。",
+        titleEn: "A working rhythm for COMMIT and punch-in FX",
+        body: "写完一段稳定的 Loop 后先执行一次 SHIFT + MAIN 提交 Scene，再在播放中按住 FX + 打击垫做 Punch-in 表演，这样永远有干净版本可以切回来。",
+        bodyEn:
+          "Once a loop is solid, commit it with SHIFT + MAIN first, then play punch-in effects by holding FX + a pad during playback — that way you always have a clean version to switch back to.",
       },
-      verify: { kind: "virtual_control_action", controls: ["SHIFT", "MAIN"] },
+      verify: { kind: "panel_combo", hold: ["SHIFT"], press: ["MAIN"] },
     },
   ],
 };
@@ -710,10 +809,14 @@ export const CHAPTER_8_OVERLAY: ChapterOverlay = {
         digits: "014",
         activeMode: "sound",
         caption: "选中 A 组 . 垫后用 − / + 切换机内采样编号",
+        captionEn: "Select Group A pad ., then switch the built-in sample number with − / +",
       },
       theoryNote: {
         title: "先选对干净源音色，比后期硬调效果更省事",
+        titleEn: "Picking a clean source sound saves more effort than forcing it with effects later",
         body: "EP-133 机身自带鼓、贝斯、合成器等数百个采样。先挑一颗瞬态干脆、基频对味的底鼓（Kick），后续混音才不容易发闷。",
+        bodyEn:
+          "The EP-133 has hundreds of built-in drum, bass and synth samples. Start with a kick that has a crisp transient and a fundamental that suits the track, and the mix is less likely to sound muddy later.",
       },
       verify: { kind: "device_pad_sound_changed", pad: "A." },
     },
@@ -728,9 +831,12 @@ export const CHAPTER_8_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "Edt",
         activeMode: "sound",
-        caption: "SHIFT + SOUND 进入音色编辑页，用 X / Y 微调起音与裁剪",
+        caption:
+          "SHIFT + SOUND 进 sound edit（6 页：sound／trim／envelope／time／midi／mute group），−／+ 换页，X／Y 调该页两个值",
+        captionEn:
+          "SHIFT + SOUND opens sound edit (6 pages: sound / trim / envelope / time / midi / mute group); − / + change page, X / Y adjust that page's two values",
       },
-      verify: { kind: "virtual_control_action", controls: ["SHIFT", "SOUND"] },
+      verify: { kind: "panel_combo", hold: ["SHIFT"], press: ["SOUND"] },
     },
     {
       stepAnchor: "step-3",
@@ -741,7 +847,8 @@ export const CHAPTER_8_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "P.06",
         activeMode: "main",
-        caption: "按住 MAIN + 数字 6 切到空白练习工程 P.06",
+        caption: "按住 MAIN + 6 切到 6 号工程（Studio：本机暂存格，近似）",
+        captionEn: "Hold MAIN + 6 to switch to project 6 (Studio: local slot, approx.)",
       },
       verify: { kind: "device_project", min: 6, max: 9 },
     },
@@ -756,7 +863,9 @@ export const CHAPTER_8_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "120",
         activeMode: "tempo",
-        caption: "TEMPO + X 调 BPM，SHIFT + TEMPO 切换 Loop 循环开关",
+        caption: "TEMPO 进速度模式，X 调 BPM（60–180）；SHIFT + TEMPO 是 LOOP（按住 TEMPO 的时间＝循环长度）",
+        captionEn:
+          "TEMPO enters tempo mode, X sets the BPM (60–180); SHIFT + TEMPO is LOOP (how long you hold TEMPO = loop length)",
       },
       verify: { kind: "device_transport_bpm", min: 80, max: 145 },
     },
@@ -769,16 +878,18 @@ export const CHAPTER_9_OVERLAY: ChapterOverlay = {
     {
       stepAnchor: "step-1",
       controlsOverride: [
-        { id: "RECORD", intent: "hold" },
+        { id: "RECORD", intent: "press" },
         { id: "PLAY", intent: "press" },
         { id: "PAD_DOT", intent: "press" },
       ],
       screenPreview: {
         digits: "rEc",
         activeMode: "main",
-        caption: "按住 RECORD 再按 PLAY 进入实时循环叠录",
+        caption: "先点 RECORD 再点 PLAY＝4 拍预备拍后录音；两键同时按＝直接录",
+        captionEn:
+          "Press RECORD, then PLAY = record after a 4-beat count-in; pressing both together = record straight away",
       },
-      verify: { kind: "virtual_control_action", controls: ["RECORD", "PLAY"] },
+      verify: { kind: "panel_sequence", steps: ["RECORD", "PLAY"] },
     },
     {
       stepAnchor: "step-2",
@@ -791,7 +902,9 @@ export const CHAPTER_9_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "1.2.1",
         activeMode: "main",
-        caption: "停止播放时按 − / + 定位步进格子并直接写点",
+        caption: "停止时在 MAIN 按 − / + 移动光标，再按住 RECORD + 打击垫写进这一格",
+        captionEn:
+          "While stopped in MAIN, move the cursor with − / +, then hold RECORD + a pad to write it on that step",
       },
       verify: { kind: "virtual_control_action", controls: ["PLUS"] },
     },
@@ -802,18 +915,23 @@ export const CHAPTER_9_OVERLAY: ChapterOverlay = {
         { id: "KEYS", intent: "press" },
       ],
       screenPreview: {
-        digits: "KEY",
+        digits: "C3",
         activeMode: null,
-        caption: "开启 KEYS 模式后，12 枚打击垫自动按同一音阶排列",
+        caption: "先按一个打击垫再按 KEYS：12 个打击垫用这个音色的不同音高发声",
+        captionEn: "Press a pad first, then KEYS: the 12 pads play that sound at different pitches",
       },
       theoryNote: {
         title: "为什么用 KEYS 弹贝斯和和弦不容易跑调？",
-        body: "打开 KEYS 时系统会把音符限制在当前音阶内。切到 B 组弹低音、切到 C 组点和弦刺音，即使刚学键盘也能弹出协和的进行。",
+        titleEn: "Why is it harder to play off-key with KEYS for bass and chords?",
+        body: "KEYS 模式按住 KEYS + Y 可以选音阶，选了音阶后打击垫只排这个音阶里的音，比较不容易弹错。预设是不是半音阶、有哪些音阶，手册写得不够明确（Studio 预设半音阶，推定）。",
+        bodyEn:
+          "In KEYS mode, hold KEYS + Y to choose a scale; once a scale is chosen the pads only lay out notes from that scale, so wrong notes are less likely. The manual is not explicit about whether the default is chromatic or which scales exist (Studio defaults to chromatic — assumed, verify on the unit).",
       },
       demos: [
         {
           id: "ch9-keys-chord",
           label: "KEYS 低音 + 和弦联动示范 (110 BPM)",
+          labelEn: "Demo: KEYS bass + chords together (110 BPM)",
           bpm: 110,
           swing: 54,
           notationText: DEMO_KEYS_CHORD_STAB,
@@ -831,8 +949,9 @@ export const CHAPTER_9_OVERLAY: ChapterOverlay = {
         digits: "ErS",
         activeMode: null,
         caption: "播放时按住 ERASE + 目标垫擦除错音",
+        captionEn: "While playing, hold ERASE + the target pad to erase wrong notes",
       },
-      verify: { kind: "virtual_control_action", controls: ["ERASE"] },
+      verify: { kind: "panel_combo", hold: ["ERASE"], press: ["PAD_1"] },
     },
   ],
 };
@@ -850,6 +969,7 @@ export const CHAPTER_10_OVERLAY: ChapterOverlay = {
         digits: "SMP",
         activeMode: null,
         caption: "切到 D 组并点按 SAMPLE 观察输入电平等待采样",
+        captionEn: "Switch to Group D, press SAMPLE and watch the input level while waiting to sample",
       },
       verify: { kind: "device_group", group: "D" },
     },
@@ -859,7 +979,9 @@ export const CHAPTER_10_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "rEc",
         activeMode: null,
-        caption: "按住任意空白打击垫录制音频，松手自动分配至该垫",
+        caption: "按住空打击垫录音，松手结束（Studio：浏览器麦克风，存成本机样本，近似）",
+        captionEn:
+          "Hold an empty pad to record, release to stop (Studio: browser microphone, stored as a local sample, approx.)",
       },
       verify: { kind: "device_pad_selection", pad: "D2" },
     },
@@ -872,13 +994,18 @@ export const CHAPTER_10_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "CHP",
         activeMode: null,
-        caption: "SHIFT + SAMPLE 进入 CHOP，把长 Loop 切片分布到多个垫",
+        caption: "SHIFT + SAMPLE 进 CHOP，再按一个 GROUP 把样本切开铺到那一组（Studio：本机样本，近似）",
+        captionEn:
+          "SHIFT + SAMPLE enters CHOP; then press a GROUP key to slice the sample across that group (Studio: local sample, approx.)",
       },
       theoryNote: {
         title: "瞬态切片（Onsets）和均分切片（Even）的区别",
-        body: "鼓 Loop 适合用瞬态识别把底鼓、军鼓拆开重组；老唱片旋律段落用均分切片更容易切出整齐的反拍采样胶片感。",
+        titleEn: "Slicing by attack vs slicing equally",
+        body: "CHOP 有均分（equal）与依起音（attack）两种：鼓 Loop 用起音切比较容易把底鼓、军鼓拆开；旋律段落用均分比较整齐。−／+ 改片数。",
+        bodyEn:
+          "CHOP has two modes, equal and attack: for drum loops, slicing by attack separates kick and snare more easily; for melodic phrases, equal slices are tidier. − / + change the number of slices.",
       },
-      verify: { kind: "virtual_control_action", controls: ["SHIFT", "SAMPLE"] },
+      verify: { kind: "panel_combo", hold: ["SHIFT"], press: ["SAMPLE"] },
     },
     {
       stepAnchor: "step-4",
@@ -887,9 +1014,11 @@ export const CHAPTER_10_OVERLAY: ChapterOverlay = {
         { id: "KNOB_Y", intent: "turn" },
       ],
       screenPreview: {
-        digits: "Edt",
-        activeMode: "sound",
-        caption: "X 调采样起点 Start，Y 调采样终点 End，去掉首尾空白",
+        digits: "CHP",
+        activeMode: null,
+        caption: "在 CHOP 里选一片后，X 调起点、Y 调终点，去掉首尾空白",
+        captionEn:
+          "After picking a slice in CHOP, X sets the start and Y the end, to trim silence at either side",
       },
       verify: { kind: "manual" },
     },
@@ -910,32 +1039,37 @@ export const CHAPTER_11_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "dLY",
         activeMode: "fx",
-        caption: "点按 FX 并切换 Delay / Reverb 等效果类型与参数",
+        caption: "点按 FX 进 FX 模式，−／+ 换 Delay／Reverb 等效果，X／Y 调参数（音色近似）",
+        captionEn:
+          "Press FX to enter FX mode; − / + switch between effects such as delay and reverb, X / Y adjust parameters (sound approx.)",
       },
-      verify: { kind: "virtual_control_action", controls: ["FX"] },
+      verify: { kind: "panel_sequence", steps: ["FX", "PLUS"] },
     },
     {
       stepAnchor: "step-2",
       controlsOverride: [
         { id: "MAIN", intent: "press" },
         { id: "FX", intent: "hold" },
-        { id: "PAD_5", intent: "hold" },
+        { id: "PAD_1", intent: "hold" },
       ],
       screenPreview: {
-        digits: "FX",
+        digits: "dLY",
         activeMode: "fx",
-        caption: "播放时按住 FX + 数字垫触发瞬时 Punch-In 演出效果",
+        caption: "播放时按住 FX + 1＝beat repeat（鼠标：长按 FX 锁住，近似）；其他打击垫的效果为推定",
+        captionEn:
+          "While playing, hold FX + 1 = beat repeat (mouse: long-press FX to keep it held, approx.); the effects on the other pads are assumed — verify on the unit",
       },
       demos: [
         {
           id: "ch11-fx-turnaround",
           label: "第 4 小节加花 + Punch-In 张力示范 (118 BPM)",
+          labelEn: "Demo: bar-4 fill + punch-in tension (118 BPM)",
           bpm: 118,
           swing: 53,
           notationText: DEMO_FX_SWEEP_TURNAROUND,
         },
       ],
-      verify: { kind: "virtual_control_action", controls: ["FX"] },
+      verify: { kind: "panel_combo", hold: ["FX"], press: ["PAD_1"] },
     },
     {
       stepAnchor: "step-3",
@@ -944,25 +1078,28 @@ export const CHAPTER_11_OVERLAY: ChapterOverlay = {
         { id: "PAD_7", intent: "press" },
       ],
       screenPreview: {
-        digits: "Fdr",
+        digits: "LVL",
         activeMode: null,
-        caption: "按住 FADER + 目标垫或参数，绑定长推子控制目标",
+        caption: "按住 FADER + 打击垫选推子参数（鼠标：长按 FADER 锁住，近似；参数与打击垫对应为推定）",
+        captionEn:
+          "Hold FADER + a pad to choose the fader parameter (mouse: long-press FADER to keep it held, approx.; the pad-to-parameter map is assumed — verify on the unit)",
       },
-      verify: { kind: "virtual_control_action", controls: ["FADER"] },
+      verify: { kind: "panel_combo", hold: ["FADER"], press: ["PAD_7"] },
     },
     {
       stepAnchor: "step-4",
       controlsOverride: [
         { id: "RECORD", intent: "hold" },
-        { id: "PLAY", intent: "press" },
         { id: "FADER_SLIDER", intent: "slide" },
       ],
       screenPreview: {
         digits: "rEc",
         activeMode: "main",
-        caption: "边录边推拉 FADER，将平滑曲线实时写入循环",
+        caption: "播放时按住 RECORD 推 FADER，推子动作写进 Pattern（Studio：存在本机浏览器，近似）",
+        captionEn:
+          "While playing, hold RECORD and move FADER: the fader motion is written into the pattern (Studio: stored in this browser, approx.)",
       },
-      verify: { kind: "manual" },
+      verify: { kind: "panel_combo", hold: ["RECORD"], press: ["FADER_SLIDER"] },
     },
   ],
 };
@@ -977,15 +1114,21 @@ export const CHAPTER_12_OVERLAY: ChapterOverlay = {
         digits: "VEL",
         activeMode: null,
         caption: "轻重交替敲击 3 次以上（拉开力度差 ≥ 25）即可通过校验",
+        captionEn:
+          "Strike a pad 3 or more times, alternating soft and hard (velocity spread ≥ 25), to pass the check",
       },
       theoryNote: {
         title: "为什么机械鼓点听起来不如真人鼓组生动？",
+        titleEn: "Why do programmed beats sound less alive than a real drummer?",
         body: "秘密往往就在 Ghost Note（幽灵轻击）：主重音力度放在 105–120，过渡踩镲放到 40–65，瞬间就能听出呼吸与弹性。",
+        bodyEn:
+          "The secret is often ghost notes: put the main accents at velocity 105–120 and the in-between hi-hats at 40–65, and you immediately hear breath and bounce.",
       },
       demos: [
         {
           id: "ch12-flat",
           label: "对比 A：无力度起伏（机械等强）",
+          labelEn: "Compare A: no velocity variation (mechanical, all equal)",
           bpm: 104,
           swing: 50,
           notationText: DEMO_FLAT_DYNAMICS,
@@ -993,6 +1136,7 @@ export const CHAPTER_12_OVERLAY: ChapterOverlay = {
         {
           id: "ch12-dynamic",
           label: "对比 B：轻重对比 + 58% Swing 律动",
+          labelEn: "Compare B: soft / hard contrast + 58% swing groove",
           bpm: 104,
           swing: 58,
           notationText: DEMO_HUMAN_GROOVE,
@@ -1009,9 +1153,10 @@ export const CHAPTER_12_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "58",
         activeMode: null,
-        caption: "TIMING + Y 注入适度 Swing，避免律动死板",
+        caption: "按 TIMING 再转 Y 加一点 Swing，避免律动死板",
+        captionEn: "Press TIMING, then turn Y to add a little swing so the groove doesn't feel stiff",
       },
-      verify: { kind: "virtual_control_action", controls: ["TIMING"] },
+      verify: { kind: "panel_sequence", steps: ["TIMING", "KNOB_Y"] },
     },
     {
       stepAnchor: "step-3",
@@ -1022,9 +1167,11 @@ export const CHAPTER_12_OVERLAY: ChapterOverlay = {
       screenPreview: {
         digits: "16",
         activeMode: null,
-        caption: "用 TIMING + 4 在段落收尾打出滚奏过门",
+        caption: "按住 TIMING + 4（鼠标：长按 TIMING 锁住，近似）在段落收尾打出连发过门",
+        captionEn:
+          "Hold TIMING + 4 (mouse: long-press TIMING to keep it held, approx.) to play a repeat fill at the end of the section",
       },
-      verify: { kind: "virtual_control_action", controls: ["TIMING", "PAD_4"] },
+      verify: { kind: "panel_combo", hold: ["TIMING"], press: ["PAD_4"] },
     },
     {
       stepAnchor: "step-4",
@@ -1036,8 +1183,9 @@ export const CHAPTER_12_OVERLAY: ChapterOverlay = {
         digits: "Cmt",
         activeMode: "main",
         caption: "SHIFT + MAIN (COMMIT) 定格当前 Scene，方便现场切换变奏",
+        captionEn: "SHIFT + MAIN (COMMIT) fixes the current Scene so you can switch variations live",
       },
-      verify: { kind: "virtual_control_action", controls: ["SHIFT", "MAIN"] },
+      verify: { kind: "panel_combo", hold: ["SHIFT"], press: ["MAIN"] },
     },
   ],
 };

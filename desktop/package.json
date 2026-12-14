@@ -1,0 +1,57 @@
+{
+  "name": "ep133-studio-desktop",
+  "productName": "EP-133 Studio TW",
+  "version": "0.4.0-tw.1",
+  "private": true,
+  "description": "Desktop shell (Electron) for EP-133 Studio, Traditional Chinese edition. Not affiliated with teenage engineering.",
+  "license": "MIT",
+  "main": "main.cjs",
+  "scripts": {
+    "studio": "cd .. && pnpm build:studio",
+    "copy": "node scripts/copy-studio.mjs",
+    "start": "npm run copy && electron .",
+    "pack": "npm run copy && electron-builder --dir",
+    "dist": "npm run copy && electron-builder"
+  },
+  "build": {
+    "appId": "tw.vulture.ep133studio",
+    "productName": "EP-133 Studio TW",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "app/**/*",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "extraResources": [
+      {
+        "from": "../LICENSE",
+        "to": "LICENSE"
+      },
+      {
+        "from": "../THIRD_PARTY_NOTICES.md",
+        "to": "THIRD_PARTY_NOTICES.md"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.music",
+      "target": [
+        "dir",
+        "dmg"
+      ],
+      "identity": null,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "EP-133 Studio TW uses the microphone only for SAMPLE mode recording on this computer. EP-133 Studio TW 只在這台電腦的 SAMPLE 模式錄音時使用麥克風。"
+      }
+    },
+    "win": {
+      "target": [
+        "portable"
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}

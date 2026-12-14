@@ -83,7 +83,7 @@ export function FileInputItem({ className, ...props }: React.ComponentProps<type
       data-slot="file-input-item"
       className={(state) =>
         cn(
-          "flex items-center justify-between gap-2 rounded-sm border border-line-subtle bg-white px-2.5 py-1 text-xs",
+          "flex items-center justify-between gap-2 rounded-sm border border-line-subtle bg-te-white px-2.5 py-1 text-xs",
           typeof className === "function" ? className(state) : className,
         )
       }

@@ -5,6 +5,7 @@ import { Toggle } from "@ep133/ui/toggle";
 import { CrosshairIcon, XIcon } from "lucide-react";
 import { Ep133Unit } from "@/components/beat/Ep133Unit";
 import { CONTROL_LABELS, formatControlGuideText } from "@/domain/learn/control-registry";
+import { emitPanelGesture } from "@/domain/learn/panel-gesture-bus";
 import type { ControlHighlight, HardwareControlId } from "@/domain/learn/types";
 import { useI18n } from "@/stores/i18n-store";
 import { useLearnStore } from "@/stores/learn-store";
@@ -81,7 +82,7 @@ export function LearnHardwareUnit() {
 
   const activeHighlights = hoveredHighlights ?? baseHighlights;
   const comboSteps = highlightsToComboSteps(activeHighlights);
-  const guideSummary = formatControlGuideText(activeHighlights, locale === "zh-CN" ? "zh-CN" : "en");
+  const guideSummary = formatControlGuideText(activeHighlights, locale);
 
   const handleControlClick = (controlId: HardwareControlId) => {
     if (reverseLookup) {
@@ -135,6 +136,7 @@ export function LearnHardwareUnit() {
             tutorialScreenPreview={screenPreview}
             reverseLookupActive={reverseLookup}
             onTutorialControlClick={handleControlClick}
+            onPanelGesture={reverseLookup ? undefined : emitPanelGesture}
           />
         </div>
       </div>

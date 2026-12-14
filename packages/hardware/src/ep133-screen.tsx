@@ -64,7 +64,22 @@ const SEG_MASKS: Record<string, number> = {
   V: 0b0111110,
   "-": 0b1000000,
   " ": 0b0000000,
+  // P8a: glyphs the panel's screen codes need (TUN, SET, FDR, RES, …). Before these, an
+  // uppercase letter with no mask of its own (T, N, D, R, B…) rendered as a blank digit.
+  G: 0b0111101,
+  h: 0b1110100,
+  I: 0b0000110,
+  J: 0b0011110,
+  O: 0b0111111,
+  u: 0b0011100,
+  Y: 0b1101110,
+  _: 0b0001000,
 };
+
+/** Segment mask for one character: exact glyph, else the other letter case, else blank (M, W, X, K…). */
+export function segMaskOf(ch: string): number {
+  return SEG_MASKS[ch] ?? SEG_MASKS[ch.toUpperCase()] ?? SEG_MASKS[ch.toLowerCase()] ?? 0;
+}
 
 // Segment polygon geometry inside a 32x54 unit digit box (rendered in x: 336..470, y: 51..116)
 const DIGIT_SEGS = [
@@ -177,7 +192,7 @@ export function Ep133Screen({
     const activeFill = isPreview ? "#dda574" : "#ffffff";
     for (let d = 0; d < 3; d++) {
       const ch = chars[d] ?? " ";
-      const mask = SEG_MASKS[ch] ?? SEG_MASKS[ch.toUpperCase()] ?? 0;
+      const mask = segMaskOf(ch);
       const digitEls = segRefs.current[d] ?? [];
       for (let s = 0; s < 7; s++) {
         const el = digitEls[s];

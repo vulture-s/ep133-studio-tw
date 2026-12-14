@@ -23,6 +23,7 @@ import { PatternText } from "@/components/beat/PatternText";
 import { ScoreView } from "@/components/beat/ScoreView";
 import { StepGrid } from "@/components/beat/StepGrid";
 import { downloadAsset } from "@/components/ui/download";
+import { pick } from "@/i18n";
 import { type EditorTab, useEditorStore } from "@/stores/editor-store";
 import { useI18n } from "@/stores/i18n-store";
 import { useStudioStore } from "@/stores/studio-store";
@@ -299,8 +300,16 @@ export function PatternEditor() {
               <StatusPill
                 tone="warn"
                 count={warnings.length}
-                label={locale === "zh-CN" ? "MIDI 键位冲突 · 点击核验" : "MIDI mapping notes · inspect"}
-                title={locale === "zh-CN" ? "音轨 MIDI 通道与打击垫重叠" : "Track MIDI note details"}
+                label={pick(locale, {
+                  en: "MIDI mapping notes · inspect",
+                  zhCN: "MIDI 键位冲突 · 点击核验",
+                  zhTW: "MIDI 鍵位衝突 · 點選查看",
+                })}
+                title={pick(locale, {
+                  en: "Track MIDI note details",
+                  zhCN: "音轨 MIDI 通道与打击垫重叠",
+                  zhTW: "音軌的 MIDI 通道與 Pad 重疊",
+                })}
                 details={
                   <ul className="m-0 list-disc space-y-1.5 pl-4 font-mono text-[11px] leading-snug text-te-ink-2">
                     {warnings.map((w) => {

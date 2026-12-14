@@ -223,6 +223,126 @@ describe("BrowserSynth", () => {
     expect(fake.bufferSources[1]?.stop).toHaveBeenCalledTimes(1);
   });
 
+  it("KEYS mode (9.1): `semitones` shifts a sample's playbackRate and a synth voice's frequency", () => {
+    const fake = createFakeAudioContext();
+    vi.stubGlobal("AudioContext", fake.FakeAudioContext);
+
+    const synth = new BrowserSynth();
+    synth.enable();
+    synth.setSampleBuffer("kick", { duration: 0.8 } as AudioBuffer);
+    synth.trigger("kick", 100, undefined, undefined, 12);
+    synth.trigger("kick", 100, undefined, undefined, -12);
+    synth.trigger("kick", 100);
+    expect(fake.bufferSources[0]?.playbackRate.value).toBeCloseTo(2, 5);
+    expect(fake.bufferSources[1]?.playbackRate.value).toBeCloseTo(0.5, 5);
+    expect(fake.bufferSources[2]?.playbackRate.value).toBeCloseTo(1, 5);
+
+    // No sample loaded → procedural voice: oscillator frequency scaled (155 Hz kick start).
+    synth.trigger("snare", 100, undefined, undefined, 7);
+    const tone = fake.oscillators.at(-1);
+    expect(tone?.frequency.setValueAtTime).toHaveBeenCalledWith(
+      expect.closeTo(200 * 2 ** (7 / 12), 3),
+      1.005,
+    );
+    // The shift does not leak into the next voice.
+    synth.trigger("snare", 100);
+    expect(fake.oscillators.at(-1)?.frequency.setValueAtTime).toHaveBeenCalledWith(200, 1.005);
+  });
+
+  it("FADER (P4): a group's mix routes its voices through gain / HPF / LPF (pitch, velocity, attack applied); master volume sets the output", () => {
+    const fake = createFakeAudioContext();
+    vi.stubGlobal("AudioContext", fake.FakeAudioContext);
+
+    const synth = new BrowserSynth();
+    synth.setMasterVolume(50);
+    synth.enable();
+    expect(synth.getMasterLevel()).toBeCloseTo(0.425);
+    synth.setSampleBuffer("kick", { duration: 0.8 } as AudioBuffer);
+    synth.setGroupMix("A", {
+      gain: 0.5,
+      pan: 0,
+      lpfHz: 800,
+      hpfHz: 40,
+      semitones: 12,
+      velocityScale: 0.5,
+      attack: 0,
+      releaseScale: 1,
+    });
+    const before = fake.gains.length;
+    synth.trigger("kick", 100, undefined, "A1");
+    // Strip input gain created and set to the group level.
+    const strip = fake.gains[before];
+    expect(strip?.gain.value).toBe(0.5);
+    expect(fake.bufferSources.at(-1)?.playbackRate.value).toBeCloseTo(2, 5);
+    // Group B has no mix: its voice is unchanged and goes straight to the output.
+    synth.trigger("kick", 100, undefined, "B1");
+    expect(fake.bufferSources.at(-1)?.playbackRate.value).toBeCloseTo(1, 5);
+    // Changing the mix updates the existing strip.
+    synth.setGroupMix("A", {
+      gain: 0.2,
+      pan: 0,
+      lpfHz: 800,
+      hpfHz: 40,
+      semitones: 0,
+      velocityScale: 1,
+      attack: 0,
+      releaseScale: 1,
+    });
+    expect(strip?.gain.value).toBe(0.2);
+  });
+
+  it("SOUND / sound edit (P5): a pad voice applies amp, pitch, trim, stretch, mono cut and mute group — local playback", () => {
+    const fake = createFakeAudioContext();
+    vi.stubGlobal("AudioContext", fake.FakeAudioContext);
+    const synth = new BrowserSynth();
+    synth.enable();
+    synth.setSampleBuffer("kick", { duration: 1 } as AudioBuffer);
+    const voice = {
+      gain: 0.5,
+      semitones: 12,
+      pan: 0,
+      trimStart: 0.25,
+      trimLength: 0.5,
+      attackSec: 0,
+      releaseFraction: 1,
+      reverse: false,
+      stretchBpm: null,
+      stretchBars: null,
+      mono: true,
+      legato: false,
+      chokeKey: "mute:A",
+    };
+    synth.setPadVoice("A1", voice);
+    synth.setPadVoice("A2", { ...voice, semitones: 0, trimStart: 0, trimLength: 1, mono: false });
+    synth.trigger("kick", 127, undefined, "A1");
+    const first = fake.bufferSources.at(-1);
+    expect(first?.playbackRate.value).toBeCloseTo(2, 5);
+    // start(when, offset, duration): trim 25 % in, half of the rest.
+    expect(first?.start).toHaveBeenCalledWith(expect.any(Number), 0.25, 0.375);
+    // Oneshot = monophonic: the same pad cuts its previous voice.
+    synth.trigger("kick", 127, undefined, "A1");
+    expect(first?.stop).toHaveBeenCalled();
+    // Mute group: another pad of the group cuts the last one.
+    const second = fake.bufferSources.at(-1);
+    synth.trigger("kick", 127, undefined, "A2");
+    expect(second?.stop).toHaveBeenCalled();
+    // BPM stretch: sample 60 BPM in a 120 BPM project plays twice as fast.
+    synth.setProjectBpm(120);
+    synth.setPadVoice("A3", {
+      ...voice,
+      semitones: 0,
+      trimStart: 0,
+      trimLength: 1,
+      stretchBpm: 60,
+      chokeKey: null,
+    });
+    synth.trigger("kick", 127, undefined, "A3");
+    expect(fake.bufferSources.at(-1)?.playbackRate.value).toBeCloseTo(2, 5);
+    // No pad voice = old behaviour (plain start, no offset).
+    synth.trigger("kick", 127, undefined, "B1");
+    expect(fake.bufferSources.at(-1)?.start).toHaveBeenCalledWith(expect.any(Number));
+  });
+
   it("chokes an active openhat when closed hat triggers", () => {
     const fake = createFakeAudioContext();
     vi.stubGlobal("AudioContext", fake.FakeAudioContext);

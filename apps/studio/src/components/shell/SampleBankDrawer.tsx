@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { SAMPLE_CATEGORIES, type SampleCategory } from "@/audio/sample-catalog";
+import { kitDisplayDescription, kitDisplayName } from "@/i18n/locales/sample-kits";
 import { useI18n } from "@/stores/i18n-store";
 import { useSampleBankStore } from "@/stores/sample-bank-store";
 import { useStudioStore } from "@/stores/studio-store";
@@ -52,7 +53,6 @@ export function SampleBankBody({
   embedded?: boolean;
 }) {
   const { locale, messages } = useI18n();
-  const isZh = locale === "zh-CN";
 
   const setOpen = useSampleBankStore((s) => s.setOpen);
   const ensureLoaded = useSampleBankStore((s) => s.ensureLoaded);
@@ -184,7 +184,7 @@ export function SampleBankBody({
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="inline-block size-2 shrink-0 rounded-full bg-te-orange" />
                     <span className="truncate font-mono text-[11px] font-bold text-te-ink">
-                      {activeKit ? (isZh ? activeKit.nameZh : activeKit.name) : "—"}
+                      {activeKit ? kitDisplayName(activeKit, locale) : "—"}
                     </span>
                   </span>
                   <ChevronDownIcon className="size-3.5 shrink-0 text-te-muted" aria-hidden="true" />
@@ -196,10 +196,10 @@ export function SampleBankBody({
                       <MenuItem key={kit.id} onSelect={() => selectKit(kit.id)}>
                         <div className="min-w-0 flex-1">
                           <div className="font-mono text-[11px] font-bold text-te-ink">
-                            {isZh ? kit.nameZh : kit.name}
+                            {kitDisplayName(kit, locale)}
                           </div>
                           <div className="truncate text-[10px] text-te-muted">
-                            {isZh ? kit.descriptionZh : kit.description}
+                            {kitDisplayDescription(kit, locale)}
                           </div>
                         </div>
                         {active ? (

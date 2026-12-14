@@ -2,17 +2,18 @@ import { create } from "zustand";
 import { CONTROL_TO_CHAPTER_MAP } from "@/domain/learn/control-registry";
 import type { ControlHighlight, HardwareControlId, ScreenPreviewOverlay } from "@/domain/learn/types";
 import { STORAGE_PREFIX } from "@/domain/storage";
+import { type GuideDocLang, guideDocLangForLocale } from "@/i18n/learn-titles";
 import { useI18nStore } from "@/stores/i18n-store";
 
 export type LearnViewMode = "step" | "full";
-export type LearnDocLang = "zh-CN" | "en";
+export type LearnDocLang = GuideDocLang;
 
 const ENTRY_STORAGE_KEY = `${STORAGE_PREFIX}learn.entryId`;
 const COMPLETED_STORAGE_KEY = `${STORAGE_PREFIX}learn.completedSteps`;
 const DEFAULT_ENTRY_ID = "7.1";
 
 function readInitialDocLang(): LearnDocLang {
-  return useI18nStore.getState().locale === "zh-CN" ? "zh-CN" : "en";
+  return guideDocLangForLocale(useI18nStore.getState().locale);
 }
 
 function readSavedEntryId(): string {
@@ -236,3 +237,15 @@ export const useLearnStore = create<LearnStore>((set, get) => ({
     });
   },
 }));
+
+/**
+ * Changing the UI language also moves the tutorial document to that language (中文 for zh-CN /
+ * zh-TW, EN for en), so an English UI never keeps showing a Chinese lesson body left over from
+ * the previous locale. The 中文 / EN toggle still lets a reader pick the other language
+ * explicitly afterwards.
+ */
+useI18nStore.subscribe((state, prev) => {
+  if (state.locale === prev.locale) return;
+  const next = guideDocLangForLocale(state.locale);
+  if (useLearnStore.getState().docLang !== next) useLearnStore.getState().setDocLang(next);
+});

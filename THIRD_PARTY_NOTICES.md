@@ -19,7 +19,12 @@ Copyright (c) 2025 Benjamin Rowell
 `crates/koii-device/src/files.rs` talks to the EP-133's file system (the sample library, projects and
 pads) following the protocol reverse-engineered in
 [kmorrill/ep-series-sysex](https://github.com/kmorrill/ep-series-sysex), including its
-safety rules and its verified write sequence. That project is under the MIT licence:
+safety rules and its verified write sequence. The read-only project viewer in
+`apps/studio/src/domain/device-projects/` (project TAR dialect, pad/pattern/scene/settings byte layouts,
+`.pak`/`.ppak` container, MIDI pad-note map, measured amplitude/pan/release curves) is implemented from its
+`docs/project-format.md`, `docs/pak-container.md`, `docs/project-json.md` and `docs/midi-reference.md`, and its
+synthetic test fixture follows the shape of `examples/example-project.json`. No code was copied.
+That project is under the MIT licence:
 
 ```
 MIT License

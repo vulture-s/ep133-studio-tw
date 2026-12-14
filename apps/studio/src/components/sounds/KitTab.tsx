@@ -100,7 +100,7 @@ export function KitTab() {
                 className={`flex flex-col justify-between rounded-[5px] border p-2 transition-colors ${
                   flashed
                     ? "border-te-orange bg-te-orange-soft/65"
-                    : "border-te-ink/18 bg-paper hover:border-te-ink/35 hover:bg-white"
+                    : "border-te-ink/18 bg-paper hover:border-te-ink/35 hover:bg-te-white"
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">

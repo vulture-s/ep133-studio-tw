@@ -1,6 +1,75 @@
 import type { CatalogSample, SampleCatalog, SampleKitPreset } from "@/audio/sample-catalog";
 import type { InstrumentRole } from "@/domain/roles";
 import { STORAGE_PREFIX } from "@/domain/storage";
+import {
+  type ActivePunch,
+  compressorSettings,
+  duckSeconds,
+  FX_DEFAULT_PARAMS,
+  type FxEffect,
+  FxEngine,
+  type SidechainSettings,
+} from "./fx-engine";
+
+/**
+ * Per-group mix the panel's FADER drives (P4, manual §9.4). Same shape as
+ * `components/beat/panel/fader-params.ts#GroupMix` (kept structural to avoid an audio → UI import).
+ */
+export interface SynthGroupMix {
+  gain: number;
+  pan: number;
+  lpfHz: number;
+  hpfHz: number;
+  semitones: number;
+  velocityScale: number;
+  attack: number;
+  releaseScale: number;
+}
+
+/**
+ * Per-pad voice the panel's SOUND mode / sound edit sets (P5, manual §8.1–§8.2). Same shape as
+ * `components/beat/panel/sound-edit.ts#PadVoice` (structural, to avoid an audio → UI import).
+ * Local playback only.
+ */
+export interface SynthPadVoice {
+  gain: number;
+  semitones: number;
+  pan: number;
+  trimStart: number;
+  trimLength: number;
+  attackSec: number;
+  releaseFraction: number;
+  reverse: boolean;
+  stretchBpm: number | null;
+  stretchBars: number | null;
+  mono: boolean;
+  legato: boolean;
+  chokeKey: string | null;
+}
+
+interface ActiveVoice {
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+  startedAt: number;
+  offset: number;
+  rate: number;
+  duration: number;
+}
+
+interface GroupStrip {
+  input: GainNode;
+  hpf: BiquadFilterNode;
+  lpf: BiquadFilterNode;
+  pan: StereoPannerNode | null;
+  /** P6: sidechain duck, solo mute, FX send (post-solo). */
+  duck: GainNode;
+  mute: GainNode;
+  send: GainNode;
+}
+
+const GROUP_IDS = new Set(["A", "B", "C", "D"]);
+/** Master output level at volume 100 (the old fixed level 0.7 ≈ volume 82). */
+const MASTER_MAX = 0.85;
 
 const midiToHz = (note: number): number => 440 * 2 ** ((note - 69) / 12);
 
@@ -82,6 +151,285 @@ export class BrowserSynth {
   private activeKitId: string = readStoredKitId();
   private padOverrides: Record<string, string> = readStoredPadOverrides();
   private activeOpenHat: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+  /** Pitch ratio applied to the voice being triggered (KEYS mode, `trigger(..., semitones)`). */
+  private transpose = 1;
+  /** Master level 0–1 from the panel VOLUME knob (P4; 推定: the manual does not describe it). */
+  private masterLevel = 0.7;
+  /** Per-group FADER mix (P4) and the Web Audio strip it drives (created on first use). */
+  private groupMixes = new Map<string, SynthGroupMix>();
+  private strips = new Map<string, GroupStrip>();
+  /** Destination / envelope shaping for the voice being triggered (set in `trigger`). */
+  private voiceOut: AudioNode | null = null;
+  private voiceAttack = 0;
+  private voiceRelease = 1;
+  /** P5: per-pad voices (SOUND / sound edit) and the voices still sounding per pad / mute group. */
+  private padVoices = new Map<string, SynthPadVoice>();
+  private voicePad: string | null = null;
+  private projectBpm = 120;
+  private activeByPad = new Map<string, ActiveVoice>();
+  private activeByChoke = new Map<string, ActiveVoice>();
+  private reversedBuffers = new WeakMap<AudioBuffer, AudioBuffer>();
+  // ── P6 (FX / output / sidechain / sampling). Local audio only; nothing reaches a unit. ──
+  private fx: FxEngine | null = null;
+  private drive: GainNode | null = null;
+  private fxSends = new Map<string, number>();
+  private fxSelection: { effect: FxEffect; x: number; y: number } = {
+    effect: "delay",
+    x: FX_DEFAULT_PARAMS.delay[0],
+    y: FX_DEFAULT_PARAMS.delay[1],
+  };
+  private solo = new Set<string>();
+  private sidechain: SidechainSettings = { source: null, dest: null, length: 40, shape: 50 };
+  private outputComp = { drive: 0, speed: 50 };
+  /** Samples recorded / chopped on the panel (this browser only, not persisted). */
+  private localPadBuffers = new Map<string, AudioBuffer>();
+
+  /** P6: a pad plays this local buffer (panel SAMPLE / CHOP); null = back to the kit sound. */
+  setLocalPadBuffer(label: string, buffer: AudioBuffer | null): void {
+    if (buffer) this.localPadBuffers.set(label, buffer);
+    else this.localPadBuffers.delete(label);
+  }
+
+  getLocalPadBuffer(label: string): AudioBuffer | undefined {
+    return this.localPadBuffers.get(label);
+  }
+
+  /** The buffer a pad plays now (local sample first, then the loaded kit sample), or null. */
+  getPadBuffer(label: string): AudioBuffer | null {
+    const local = this.localPadBuffers.get(label);
+    if (local) return local;
+    const id = this.getPadSampleId(label);
+    return (id && this.buffers.get(id)) || null;
+  }
+
+  /** P6: the audio context, created on demand (sampling needs it). */
+  audioContext(): AudioContext | null {
+    return this.ensureContext();
+  }
+
+  /** FX send of one group, 0–100 (the FADER →FX value, P4). */
+  setFxSend(group: string, value: number): void {
+    this.fxSends.set(group, Math.max(0, Math.min(100, value)));
+    if (value > 0) this.ensureFx();
+    const strip = this.strips.get(group);
+    if (strip) strip.send.gain.value = this.sendGain(group);
+  }
+
+  getFxSend(group: string): number {
+    return this.fxSends.get(group) ?? 0;
+  }
+
+  /** The one master send effect (§11) and its X / Y (0–100). */
+  setFx(effect: FxEffect, x: number, y: number): void {
+    this.fxSelection = { effect, x, y };
+    this.fx?.select(effect, x, y);
+  }
+
+  getFx(): { effect: FxEffect; x: number; y: number } {
+    return { ...this.fxSelection };
+  }
+
+  /** Punch-in FX held now (§11.7). */
+  setPunchFx(punches: readonly ActivePunch[]): void {
+    if (punches.length === 0 && !this.fx) return;
+    this.ensureFx()?.setPunches(punches);
+  }
+
+  getPunchFx(): ActivePunch[] {
+    return this.fx ? [...this.fx.punches] : [];
+  }
+
+  /** FX + GROUP solo (§11): only these groups sound; empty = no solo. */
+  setSolo(groups: readonly string[]): void {
+    this.solo = new Set(groups);
+    for (const [g, strip] of this.strips) strip.mute.gain.value = this.muteGain(g);
+  }
+
+  getSolo(): string[] {
+    return [...this.solo];
+  }
+
+  /** SHIFT + FX (§11.9): master compressor drive (X) / speed (Y), 0–100. */
+  setOutputCompressor(drive: number, speed: number): void {
+    this.outputComp = { drive, speed };
+    if (drive > 0 || this.fx) this.ensureFx();
+    this.applyOutputComp();
+  }
+
+  getOutputCompressor(): { drive: number; speed: number } {
+    return { ...this.outputComp };
+  }
+
+  /** §11.9.1: note-triggered sidechain (source sound → destination group). */
+  setSidechain(settings: SidechainSettings): void {
+    this.sidechain = { ...settings };
+  }
+
+  getSidechain(): SidechainSettings {
+    return { ...this.sidechain };
+  }
+
+  private sendGain(group: string): number {
+    return (this.fxSends.get(group) ?? 0) / 100;
+  }
+
+  private muteGain(group: string): number {
+    return this.solo.size === 0 || this.solo.has(group) ? 1 : 0;
+  }
+
+  private applyOutputComp(): void {
+    if (!this.drive) return;
+    const s = compressorSettings(this.outputComp.drive, this.outputComp.speed);
+    // Drive 0 = the old fixed master path (unity into the compressor).
+    this.drive.gain.value = this.outputComp.drive > 0 ? s.preGain : 1;
+    const comp = this.master as (DynamicsCompressorNode & Partial<DynamicsCompressorNode>) | null;
+    if (comp?.attack) comp.attack.value = s.attack;
+    if (comp?.release) comp.release.value = s.release;
+  }
+
+  /** Splices the FX bus and the punch-in insert into the master path (first use only). */
+  private ensureFx(): FxEngine | null {
+    if (this.fx) return this.fx;
+    const context = this.ensureContext();
+    const output = this.output;
+    const master = this.master;
+    if (!context || !output || !master) return null;
+    const fx = new FxEngine(context, () => this.projectBpm);
+    const drive = context.createGain();
+    (output as { disconnect?: () => void }).disconnect?.();
+    output.connect(fx.punchIn);
+    fx.punchOut.connect(drive);
+    drive.connect(master);
+    fx.busOut.connect(output);
+    this.fx = fx;
+    this.drive = drive;
+    fx.select(this.fxSelection.effect, this.fxSelection.x, this.fxSelection.y);
+    for (const strip of this.strips.values()) strip.send.connect(fx.busIn);
+    this.applyOutputComp();
+    return fx;
+  }
+
+  /** Sidechain: a note of the source sound ducks the destination group (近似). */
+  private duckFor(padLabel: string | undefined, start: number): void {
+    const sc = this.sidechain;
+    if (!padLabel || !sc.source || !sc.dest || padLabel !== sc.source) return;
+    const strip = this.stripFor(sc.dest) ?? this.forceStrip(sc.dest);
+    if (!strip) return;
+    const g = strip.duck.gain;
+    const len = duckSeconds(sc.length);
+    const hold = len * (sc.shape / 100) * 0.7;
+    g.cancelScheduledValues?.(start);
+    g.setValueAtTime(0.1, start);
+    g.setValueAtTime(0.1, start + hold);
+    if (g.linearRampToValueAtTime) g.linearRampToValueAtTime(1, start + len);
+    else g.value = 1;
+  }
+
+  private forceStrip(group: string): GroupStrip | null {
+    if (!GROUP_IDS.has(group)) return null;
+    if (!this.groupMixes.has(group)) {
+      this.groupMixes.set(group, {
+        gain: 1,
+        pan: 0,
+        lpfHz: 20000,
+        hpfHz: 20,
+        semitones: 0,
+        velocityScale: 1,
+        attack: 0,
+        releaseScale: 1,
+      });
+    }
+    return this.stripFor(group);
+  }
+
+  /** P5: the sound edit of one pad (null = defaults). Local playback only. */
+  setPadVoice(label: string, voice: SynthPadVoice | null): void {
+    if (voice) this.padVoices.set(label, voice);
+    else this.padVoices.delete(label);
+  }
+
+  getPadVoice(label: string): SynthPadVoice | undefined {
+    return this.padVoices.get(label);
+  }
+
+  /** P5: the project tempo the time page stretches to. */
+  setProjectBpm(bpm: number): void {
+    if (Number.isFinite(bpm) && bpm > 0) this.projectBpm = bpm;
+  }
+
+  /** The catalog sample a pad plays now (override, else the active kit), or null. */
+  getPadSampleId(label: string): string | null {
+    const kits = this.getCatalog()?.kits ?? [];
+    const kit = kits.find((k) => k.id === this.activeKitId) ?? kits[0];
+    return this.padOverrides[label] ?? kit?.pads[label] ?? null;
+  }
+
+  /** VOLUME knob 0–100 → master output level (local browser sound only). */
+  setMasterVolume(volume: number): void {
+    this.masterLevel = (MASTER_MAX * Math.max(0, Math.min(100, volume))) / 100;
+    if (this.output) this.output.gain.value = this.masterLevel;
+  }
+
+  getMasterLevel(): number {
+    return this.masterLevel;
+  }
+
+  /** FADER mix of one group (A–D): level, pan, LPF / HPF, pitch, velocity, envelope (近似). */
+  setGroupMix(group: string, mix: SynthGroupMix): void {
+    this.groupMixes.set(group, mix);
+    const strip = this.strips.get(group);
+    if (strip) this.applyStrip(strip, mix);
+  }
+
+  getGroupMix(group: string): SynthGroupMix | undefined {
+    return this.groupMixes.get(group);
+  }
+
+  private applyStrip(strip: GroupStrip, mix: SynthGroupMix): void {
+    strip.input.gain.value = Math.max(0, mix.gain);
+    strip.hpf.frequency.value = mix.hpfHz;
+    strip.lpf.frequency.value = mix.lpfHz;
+    if (strip.pan) strip.pan.pan.value = Math.max(-1, Math.min(1, mix.pan));
+  }
+
+  private stripFor(group: string): GroupStrip | null {
+    const existing = this.strips.get(group);
+    if (existing) return existing;
+    const context = this.context;
+    const output = this.output;
+    const mix = this.groupMixes.get(group);
+    if (!context || !output || !mix) return null;
+    const input = context.createGain();
+    const hpf = context.createBiquadFilter();
+    hpf.type = "highpass";
+    const lpf = context.createBiquadFilter();
+    lpf.type = "lowpass";
+    const pan =
+      typeof (context as Partial<AudioContext>).createStereoPanner === "function"
+        ? context.createStereoPanner()
+        : null;
+    const duck = context.createGain();
+    const mute = context.createGain();
+    const send = context.createGain();
+    input.connect(hpf);
+    hpf.connect(lpf);
+    if (pan) {
+      lpf.connect(pan);
+      pan.connect(duck);
+    } else {
+      lpf.connect(duck);
+    }
+    duck.connect(mute);
+    mute.connect(output);
+    mute.connect(send);
+    mute.gain.value = this.muteGain(group);
+    send.gain.value = this.sendGain(group);
+    if (this.fx) send.connect(this.fx.busIn);
+    const strip = { input, hpf, lpf, pan, duck, mute, send };
+    this.strips.set(group, strip);
+    this.applyStrip(strip, mix);
+    return strip;
+  }
 
   enable(): void {
     this.ensureContext();
@@ -113,7 +461,7 @@ export class BrowserSynth {
       this.context = new Ctor();
       this.master = this.context.createDynamicsCompressor();
       this.output = this.context.createGain();
-      this.output.gain.value = 0.7;
+      this.output.gain.value = this.masterLevel;
       this.output.connect(this.master).connect(this.context.destination);
       this.noise = this.createNoiseBuffer(this.context);
     }
@@ -294,9 +642,16 @@ export class BrowserSynth {
       throw new Error("BrowserSynth not initialized");
     }
     const gain = context.createGain();
-    gain.gain.setValueAtTime(level, start);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + decay);
-    gain.connect(output);
+    const attack = this.voiceAttack;
+    const end = start + Math.max(attack + 0.01, decay * this.voiceRelease);
+    if (attack > 0 && gain.gain.linearRampToValueAtTime) {
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(level, start + attack);
+    } else {
+      gain.gain.setValueAtTime(level, start);
+    }
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+    gain.connect(this.voiceOut ?? output);
     return gain;
   }
 
@@ -313,7 +668,7 @@ export class BrowserSynth {
     source.buffer = this.noise;
     const filter = this.context.createBiquadFilter();
     filter.type = filterType;
-    filter.frequency.value = frequency;
+    filter.frequency.value = frequency * this.transpose;
     filter.Q.value = q;
     source.connect(filter).connect(this.envelope(level, decay, start));
     source.start(start);
@@ -332,9 +687,9 @@ export class BrowserSynth {
     if (!this.context) return;
     const oscillator = this.context.createOscillator();
     oscillator.type = type;
-    oscillator.frequency.setValueAtTime(from, start);
+    oscillator.frequency.setValueAtTime(from * this.transpose, start);
     if (to !== from) {
-      oscillator.frequency.exponentialRampToValueAtTime(to, start + glide);
+      oscillator.frequency.exponentialRampToValueAtTime(to * this.transpose, start + glide);
     }
     oscillator.connect(this.envelope(level, decay, start));
     oscillator.start(start);
@@ -365,26 +720,103 @@ export class BrowserSynth {
       }
     }
 
+    const padLabel = this.voicePad;
+    const voice = padLabel ? this.padVoices.get(padLabel) : undefined;
     const source = context.createBufferSource();
-    source.buffer = buffer;
+    source.buffer = voice?.reverse ? this.reversed(buffer) : buffer;
     if (spec.rootNote !== undefined && note !== undefined) {
       const rate = 2 ** ((note - spec.rootNote) / 12);
-      source.playbackRate.value = Math.max(0.25, Math.min(4, rate));
+      source.playbackRate.value = Math.max(0.25, Math.min(4, rate)) * this.transpose;
+    } else if (this.transpose !== 1) {
+      source.playbackRate.value = this.transpose;
+    }
+
+    // P5 sound edit (近似): trim window, stretch (playback rate), pitch, pan, mono / legato,
+    // mute group. Without a pad voice nothing below changes the old behaviour.
+    const full = buffer.duration || 0;
+    let offset = 0;
+    let playWindow: number | undefined;
+    if (voice && full > 0) {
+      offset = Math.min(full * 0.99, full * voice.trimStart);
+      const trimmed = Math.max(0.001, (full - offset) * voice.trimLength);
+      playWindow = Math.max(0.001, trimmed * voice.releaseFraction);
+      let rate = source.playbackRate.value * 2 ** (voice.semitones / 12);
+      if (voice.stretchBpm) rate *= this.projectBpm / voice.stretchBpm;
+      if (voice.stretchBars) rate *= trimmed / ((voice.stretchBars * 4 * 60) / this.projectBpm);
+      source.playbackRate.value = Math.max(0.0625, Math.min(16, rate));
+      if (padLabel && (voice.mono || voice.legato)) {
+        const prev = this.activeByPad.get(padLabel);
+        if (prev) {
+          if (voice.legato) {
+            const played = (start - prev.startedAt) * prev.rate;
+            if (played >= 0 && played < prev.duration) offset = Math.min(full * 0.99, prev.offset + played);
+          }
+          this.cut(prev, start);
+        }
+      }
+      if (voice.chokeKey) {
+        const prev = this.activeByChoke.get(voice.chokeKey);
+        if (prev) this.cut(prev, start);
+      }
     }
 
     const gain = context.createGain();
-    const level = Math.max(0.05, (velocity / 127) ** 1.2) * spec.gain;
-    gain.gain.setValueAtTime(level, start);
-    source.connect(gain).connect(output);
-
-    if (spec.decay !== undefined) {
-      const holdUntil = start + Math.min(0.06, spec.decay * 0.15);
-      gain.gain.setValueAtTime(level, holdUntil);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + spec.decay);
-      source.start(start);
-      source.stop(start + spec.decay + 0.05);
+    const level = Math.max(0.05, (velocity / 127) ** 1.2) * spec.gain * (voice ? voice.gain : 1);
+    const attack = voice && voice.attackSec > 0 ? voice.attackSec : this.voiceAttack;
+    if (attack > 0 && gain.gain.linearRampToValueAtTime) {
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(level, start + attack);
     } else {
-      source.start(start);
+      gain.gain.setValueAtTime(level, start);
+    }
+    let voiceIn: AudioNode = gain;
+    if (voice && voice.pan !== 0 && typeof context.createStereoPanner === "function") {
+      const panner = context.createStereoPanner();
+      panner.pan.value = Math.max(-1, Math.min(1, voice.pan));
+      gain.connect(panner);
+      voiceIn = panner;
+    }
+    source.connect(gain);
+    voiceIn.connect(this.voiceOut ?? output);
+
+    // REL (近似): < 1 shortens the sound with a fade; > 1 lengthens a decaying voice.
+    const decay =
+      spec.decay !== undefined
+        ? spec.decay * this.voiceRelease
+        : this.voiceRelease < 1
+          ? Math.max(0.03, (buffer.duration || 1) * this.voiceRelease)
+          : undefined;
+    if (decay !== undefined) {
+      const holdUntil = start + Math.max(attack, Math.min(0.06, decay * 0.15));
+      gain.gain.setValueAtTime(level, holdUntil);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + Math.max(decay, holdUntil - start + 0.01));
+      this.startSource(source, start, offset, playWindow);
+      source.stop(start + Math.max(decay, holdUntil - start + 0.01) + 0.05);
+    } else {
+      this.startSource(source, start, offset, playWindow);
+      if (
+        voice &&
+        playWindow !== undefined &&
+        voice.releaseFraction < 1 &&
+        gain.gain.exponentialRampToValueAtTime
+      ) {
+        // Release (近似): fade over the last part of the window.
+        const end = start + playWindow / source.playbackRate.value;
+        gain.gain.setValueAtTime(level, Math.max(start + attack, end - 0.05));
+        gain.gain.exponentialRampToValueAtTime(0.0001, end);
+      }
+    }
+    if (voice) {
+      const active: ActiveVoice = {
+        source,
+        gain,
+        startedAt: start,
+        offset,
+        rate: source.playbackRate.value,
+        duration: full,
+      };
+      if (padLabel && (voice.mono || voice.legato)) this.activeByPad.set(padLabel, active);
+      if (voice.chokeKey) this.activeByChoke.set(voice.chokeKey, active);
     }
 
     if (spec.chokeGroup === "openhat") {
@@ -397,9 +829,89 @@ export class BrowserSynth {
     }
   }
 
-  trigger(role: InstrumentRole | string, velocity: number, note?: number, padLabel?: string): void {
+  private startSource(source: AudioBufferSourceNode, start: number, offset: number, length?: number): void {
+    if (offset > 0 || length !== undefined) source.start(start, offset, length);
+    else source.start(start);
+  }
+
+  /** Stop a voice quickly (mono / legato retrigger, mute group). */
+  private cut(voice: ActiveVoice, at: number): void {
+    try {
+      voice.gain.gain.cancelScheduledValues?.(at);
+      voice.gain.gain.setValueAtTime(Math.max(0.0001, voice.gain.gain.value || 0.5), at);
+      voice.gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.015);
+      voice.source.stop(at + 0.02);
+    } catch {
+      // Already stopped.
+    }
+  }
+
+  private reversed(buffer: AudioBuffer): AudioBuffer {
+    const cached = this.reversedBuffers.get(buffer);
+    if (cached) return cached;
+    const context = this.context;
+    if (!context || !buffer.numberOfChannels || typeof buffer.getChannelData !== "function") return buffer;
+    const copy = context.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+    for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+      const from = buffer.getChannelData(ch);
+      const to = copy.getChannelData(ch);
+      for (let i = 0; i < from.length; i++) to[i] = from[from.length - 1 - i] ?? 0;
+    }
+    this.reversedBuffers.set(buffer, copy);
+    return copy;
+  }
+
+  /**
+   * `semitones` shifts the whole voice (KEYS mode, §9.3): sample playbackRate, synth
+   * oscillator / filter frequencies. 0 = unchanged.
+   */
+  trigger(
+    role: InstrumentRole | string,
+    velocity: number,
+    note?: number,
+    padLabel?: string,
+    semitones = 0,
+  ): void {
     if (!this.enabled || !this.context) return;
+    const group = padLabel?.[0];
+    const mix = group && GROUP_IDS.has(group) ? this.groupMixes.get(group) : undefined;
+    const routed =
+      group !== undefined &&
+      GROUP_IDS.has(group) &&
+      (mix !== undefined || this.fx !== null || this.solo.size > 0 || this.sidechain.dest === group);
+    const strip = routed && group ? (this.stripFor(group) ?? this.forceStrip(group)) : null;
+    this.duckFor(padLabel, this.context.currentTime + 0.005);
+    this.transpose = 2 ** ((semitones + (mix?.semitones ?? 0)) / 12);
+    this.voiceOut = strip?.input ?? null;
+    this.voiceAttack = mix?.attack ?? 0;
+    this.voiceRelease = mix?.releaseScale ?? 1;
+    this.voicePad = padLabel ?? null;
+    const vel = mix ? Math.max(1, Math.min(127, Math.round(velocity * mix.velocityScale))) : velocity;
+    try {
+      this.triggerVoice(role, vel, note, padLabel);
+    } finally {
+      this.transpose = 1;
+      this.voiceOut = null;
+      this.voiceAttack = 0;
+      this.voiceRelease = 1;
+      this.voicePad = null;
+    }
+  }
+
+  private triggerVoice(
+    role: InstrumentRole | string,
+    velocity: number,
+    note?: number,
+    padLabel?: string,
+  ): void {
+    if (!this.context) return;
     const now = this.context.currentTime + 0.005;
+
+    const local = padLabel ? this.localPadBuffers.get(padLabel) : undefined;
+    if (local) {
+      this.playSampleBuffer(local, { gain: 0.9 }, velocity, undefined, now);
+      return;
+    }
 
     const targetId = this.resolveTargetSampleId(role, padLabel);
     if (targetId) {
@@ -488,11 +1000,11 @@ export class BrowserSynth {
     if (!this.context) return;
     const oscillator = this.context.createOscillator();
     oscillator.type = "sawtooth";
-    oscillator.frequency.value = midiToHz(note);
+    oscillator.frequency.value = midiToHz(note) * this.transpose;
     const filter = this.context.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.setValueAtTime(1100, start);
-    filter.frequency.exponentialRampToValueAtTime(220, start + 0.3);
+    filter.frequency.setValueAtTime(1100 * this.transpose, start);
+    filter.frequency.exponentialRampToValueAtTime(220 * this.transpose, start + 0.3);
     oscillator.connect(filter).connect(this.envelope(level * 0.6, 0.5, start));
     oscillator.start(start);
     oscillator.stop(start + 0.55);

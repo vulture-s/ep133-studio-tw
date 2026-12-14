@@ -27,7 +27,7 @@ export function SelectTrigger({
       data-slot="select-trigger"
       className={(state) =>
         cn(
-          "inline-flex h-7 items-center justify-between gap-1.5 rounded-md border border-line bg-white px-2.5 font-mono text-[11px] font-medium text-te-ink shadow-[0_1px_1px_rgba(0,0,0,0.03)] cursor-pointer outline-none transition-colors hover:border-line-strong focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/30 aria-invalid:border-te-red aria-invalid:ring-2 aria-invalid:ring-te-red/20 disabled:opacity-45 disabled:pointer-events-none",
+          "inline-flex h-7 items-center justify-between gap-1.5 rounded-md border border-line bg-te-white px-2.5 font-mono text-[11px] font-medium text-te-ink shadow-[0_1px_1px_rgba(0,0,0,0.03)] cursor-pointer outline-none transition-colors hover:border-line-strong focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/30 aria-invalid:border-te-red aria-invalid:ring-2 aria-invalid:ring-te-red/20 disabled:opacity-45 disabled:pointer-events-none",
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -132,7 +132,7 @@ export function SelectField({
       <SelectTriggerPrimitive
         data-width-label={widthLabel}
         className={cn(
-          "inline-grid h-7 min-w-0 max-w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 rounded-md border border-line bg-white px-2.5 text-left font-mono text-[11px] text-te-ink shadow-[0_1px_1px_rgba(0,0,0,0.03)] cursor-pointer outline-none transition-colors hover:border-line-strong focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/30 aria-invalid:border-te-red aria-invalid:ring-2 aria-invalid:ring-te-red/20 before:invisible before:col-start-1 before:row-start-1 before:truncate before:content-[attr(data-width-label)] disabled:pointer-events-none disabled:opacity-45",
+          "inline-grid h-7 min-w-0 max-w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 rounded-md border border-line bg-te-white px-2.5 text-left font-mono text-[11px] text-te-ink shadow-[0_1px_1px_rgba(0,0,0,0.03)] cursor-pointer outline-none transition-colors hover:border-line-strong focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/30 aria-invalid:border-te-red aria-invalid:ring-2 aria-invalid:ring-te-red/20 before:invisible before:col-start-1 before:row-start-1 before:truncate before:content-[attr(data-width-label)] disabled:pointer-events-none disabled:opacity-45",
           className,
         )}
         {...props}

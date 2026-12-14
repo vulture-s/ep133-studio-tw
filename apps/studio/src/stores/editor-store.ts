@@ -1,18 +1,10 @@
 import { padToNote } from "@ep133/core/device";
-import {
-  addTrack,
-  cloneModel,
-  emptyModel,
-  modelFromPattern,
-  modelToText,
-  normaliseHolds,
-  type PatternModel,
-  patternLength,
-} from "@ep133/core/model";
+import { cloneModel, emptyModel, modelFromPattern, modelToText, type PatternModel } from "@ep133/core/model";
 import { create } from "zustand";
 import { CommandError, command } from "@/api/client";
 import type { CheckPatternResult, NotationIssue } from "@/api/types";
 import { getBrowserSynth } from "@/audio/synth-singleton";
+import { writeHit } from "@/components/beat/panel/pattern-ops";
 import { studioToaster } from "@/components/ui/toast";
 import { roleForName, roleForPad, roleForTrack } from "@/domain/roles";
 import { STORAGE_PREFIX } from "@/domain/storage";
@@ -90,7 +82,7 @@ interface EditorStore {
   setBrush: (brush: string) => void;
   setHighlightedPad: (pad: string | null) => void;
   toggleKeyboardPads: (enabled?: boolean) => void;
-  recordPadHit: (padLabel: string) => void;
+  recordPadHit: (padLabel: string, velocity?: number, step?: number) => void;
   setText: (text: string, source: "grid" | "text" | "load") => void;
   editModel: (change: (draft: PatternModel) => unknown) => void;
   commitModel: (edited: PatternModel) => void;
@@ -102,7 +94,18 @@ interface EditorStore {
   redo: () => void;
   stepTempo: (delta: number) => void;
   auditionTrack: (index: number) => Promise<void>;
-  auditionPad: (label: string) => Promise<void>;
+  auditionPad: (label: string, velocity?: number) => Promise<void>;
+  /**
+   * KEYS mode (§9.3): the pad's sound shifted by `semitones`. Always the local browser synth
+   * — never an audition command, so nothing reaches a connected unit.
+   */
+  auditionPadPitched: (label: string, velocity: number, semitones: number) => void;
+  /**
+   * A pad hit from a panel behaviour (note repeat, record-mode pads, timing correct, sampling
+   * …): always the local browser synth, never the `audition` command, so a connected unit
+   * never plays it. Only a direct pad press goes through `auditionPad`.
+   */
+  auditionPadLocal: (label: string, velocity?: number) => void;
 }
 
 const initialModel = emptyModel();
@@ -153,32 +156,12 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     }
     set({ keyboardPads: next });
   },
-  recordPadHit: (padLabel) => {
+  recordPadHit: (padLabel, velocity = 100, step) => {
     const studio = useStudioStore.getState();
     const { text, name } = get();
-    const activeStep = computeActiveStep(studio.pass, text, name);
-    const targetStep = activeStep ?? 0;
-    const note = padToNote(padLabel);
-    get().editModel((draft) => {
-      let track = draft.tracks.find(
-        (t) =>
-          t.target?.label === padLabel ||
-          (note >= 0 && t.target?.note === note) ||
-          t.name.toUpperCase() === padLabel.toUpperCase(),
-      );
-      if (!track) {
-        addTrack(draft, padLabel, false);
-        track = draft.tracks[draft.tracks.length - 1];
-      }
-      if (!track) return false;
-      const totalLen = Math.max(1, patternLength(draft));
-      while (track.symbols.length < totalLen) {
-        track.symbols.push(".");
-      }
-      const idx = targetStep % track.symbols.length;
-      track.symbols[idx] = "x";
-      normaliseHolds(track.symbols);
-    });
+    // Explicit step = the panel's step cursor (stopped); otherwise the playhead (step 0 when idle).
+    const targetStep = step ?? computeActiveStep(studio.pass, text, name) ?? 0;
+    get().editModel((draft) => writeHit(draft, padLabel, targetStep, velocity));
   },
 
   setText: (text, source) => {
@@ -365,10 +348,15 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     emitLocalNoteFlash(midiNote, 100);
   },
 
-  auditionPad: async (label) => {
+  auditionPad: async (label, velocity = 100) => {
     const studio = useStudioStore.getState();
     if (studio.server?.connection.connected) {
-      await studio.runCommand("audition", { sound: label }, "auditionFailed");
+      // Only send a non-default velocity, so the request shape for ordinary hits stays as upstream expects.
+      await studio.runCommand(
+        "audition",
+        velocity === 100 ? { sound: label } : { sound: label, velocity },
+        "auditionFailed",
+      );
       return;
     }
     if (!studio.browserSound) {
@@ -379,8 +367,39 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     const kitPad = studio.server?.kit.pads.find((p) => p.pad === label);
     const alias = kitPad?.project_1_sound ?? kitPad?.aliases[0];
     const role = (alias ? roleForName(alias) : null) ?? roleForPad(label);
-    getBrowserSynth().trigger(role, 100, note, label);
-    if (note >= 0) emitLocalNoteFlash(note, 100);
+    getBrowserSynth().trigger(role, velocity, note, label);
+    if (note >= 0) emitLocalNoteFlash(note, velocity);
+  },
+
+  auditionPadLocal: (label, velocity = 100) => {
+    const studio = useStudioStore.getState();
+    if (!studio.browserSound) {
+      studioToaster.info("auditionUnavailable");
+      return;
+    }
+    const note = padToNote(label);
+    const kitPad = studio.server?.kit.pads.find((p) => p.pad === label);
+    const alias = kitPad?.project_1_sound ?? kitPad?.aliases[0];
+    const role = (alias ? roleForName(alias) : null) ?? roleForPad(label);
+    const synth = getBrowserSynth();
+    synth.enable();
+    synth.trigger(role, velocity, note, label);
+    if (note >= 0) emitLocalNoteFlash(note, velocity);
+  },
+
+  auditionPadPitched: (label, velocity, semitones) => {
+    const studio = useStudioStore.getState();
+    if (!studio.browserSound) {
+      studioToaster.info("auditionUnavailable");
+      return;
+    }
+    const note = padToNote(label);
+    const kitPad = studio.server?.kit.pads.find((p) => p.pad === label);
+    const alias = kitPad?.project_1_sound ?? kitPad?.aliases[0];
+    const role = (alias ? roleForName(alias) : null) ?? roleForPad(label);
+    const synth = getBrowserSynth();
+    synth.enable();
+    synth.trigger(role, velocity, note, label, semitones);
   },
 }));
 

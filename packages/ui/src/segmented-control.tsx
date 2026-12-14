@@ -64,7 +64,7 @@ export function SegmentedControlItem({
           "inline-flex items-center justify-center gap-1 whitespace-nowrap select-none rounded-sm transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-te-orange/35 disabled:opacity-45 disabled:pointer-events-none",
           size === "xs" ? "h-5 px-1.5 text-[10px]" : "h-6 px-2.5 text-[10.5px]",
           variant === "paper"
-            ? "text-te-muted hover:text-te-ink data-[checked]:bg-white data-[checked]:text-te-ink data-[checked]:shadow-[0_1px_1px_rgba(0,0,0,0.06)]"
+            ? "text-te-muted hover:text-te-ink data-[checked]:bg-te-white data-[checked]:text-te-ink data-[checked]:shadow-[0_1px_1px_rgba(0,0,0,0.06)]"
             : "text-te-ink-2 hover:text-te-ink data-[checked]:bg-te-ink data-[checked]:text-paper",
           typeof className === "function" ? className(state) : className,
         )

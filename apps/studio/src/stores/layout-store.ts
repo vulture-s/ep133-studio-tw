@@ -17,6 +17,7 @@ export type ModuleId =
   | "device-pads"
   | "midi"
   | "backup"
+  | "device-projects"
   | "learn-unit"
   | "tutorial";
 export type ModuleSpan = 1 | 2 | 3;
@@ -135,6 +136,13 @@ export const MODULE_CATALOG: Record<ModuleId, ModuleMeta> = {
     subtitle: "Device snapshot & sound aliases",
     defaultSpan: 3,
   },
+  "device-projects": {
+    id: "device-projects",
+    index: "05",
+    title: "Device Projects",
+    subtitle: "Offline pattern viewer, MIDI & simulated stems",
+    defaultSpan: 3,
+  },
   "learn-unit": {
     id: "learn-unit",
     index: "01",
@@ -155,7 +163,7 @@ export const VIEW_DEFAULT_ORDER: Record<ViewId, ModuleId[]> = {
   beat: ["ep-unit", "editor", "patterns"],
   song: ["song", "parts", "export"],
   sounds: ["sample-library", "pads", "designer", "packs"],
-  device: ["identity", "device-pads", "midi", "backup"],
+  device: ["identity", "device-pads", "midi", "backup", "device-projects"],
   learn: ["learn-unit", "tutorial"],
 };
 

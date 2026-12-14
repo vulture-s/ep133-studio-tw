@@ -12,9 +12,9 @@ export const inputVariants = cva(
     variants: {
       variant: {
         default:
-          "h-7 rounded-md border border-line bg-white px-2.5 text-xs hover:border-line-strong focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/30",
+          "h-7 rounded-md border border-line bg-te-white px-2.5 text-xs hover:border-line-strong focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/30",
         subtle:
-          "h-7 rounded-md border border-line bg-[#faf9f6] px-2.5 text-xs font-bold hover:border-line-strong focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/30",
+          "h-7 rounded-md border border-line bg-paper px-2.5 text-xs font-bold hover:border-line-strong focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/30",
         compact:
           "h-7 rounded-md border border-line-strong bg-paper px-2 font-num text-xs text-te-ink focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/30",
         oled: "w-10 bg-transparent text-right text-[13px] font-bold tabular-nums text-[#f4f1ea] focus-visible:text-te-orange",
@@ -50,7 +50,7 @@ export function Input({ className, variant, inputSize, ...props }: InputProps) {
 }
 
 export const textareaVariants = cva(
-  "w-full rounded-md border border-line bg-white font-mono text-te-ink outline-none transition-colors hover:border-line-strong focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/30 aria-invalid:border-te-red aria-invalid:ring-2 aria-invalid:ring-te-red/20 disabled:opacity-45 disabled:cursor-not-allowed",
+  "w-full rounded-md border border-line bg-te-white font-mono text-te-ink outline-none transition-colors hover:border-line-strong focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/30 aria-invalid:border-te-red aria-invalid:ring-2 aria-invalid:ring-te-red/20 disabled:opacity-45 disabled:cursor-not-allowed",
   {
     variants: {
       variant: {

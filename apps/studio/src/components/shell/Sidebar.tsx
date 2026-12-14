@@ -24,6 +24,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { AppearanceMenu } from "@/components/shell/AppearanceMenu";
 import { ConnectionMenu } from "@/components/shell/ConnectionMenu";
 import { HoverTip } from "@/components/ui/hover-tip";
 import { STORAGE_PREFIX } from "@/domain/storage";
@@ -260,6 +261,8 @@ function SidebarContent({
               </span>
             </Toggle>
           </HoverTip>
+
+          <AppearanceMenu collapsed={collapsed} />
 
           <div className={`flex ${collapsed ? "flex-col" : "items-center"} gap-1`}>
             <Menu>

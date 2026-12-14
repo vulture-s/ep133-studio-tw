@@ -1,5 +1,6 @@
 import type { GroupId } from "@ep133/core/device";
 import { noteToPad } from "@ep133/core/device";
+import type { PanelGesture } from "@/components/beat/panel/panel-gesture";
 import type { HardwareControlId, VerificationRule } from "@/domain/learn/types";
 import { useDeviceStore } from "@/stores/device-store";
 import { usePadsStore } from "@/stores/pads-store";
@@ -25,6 +26,8 @@ export interface VerificationEvaluator {
   onSnapshot: (next: VerificationSnapshot) => VerificationState;
   onDeviceNote: (event: DeviceNoteEvent) => VerificationState;
   onVirtualControl: (controlId: HardwareControlId) => VerificationState;
+  /** A panel press with the controls held at that moment (hold-combos, sequences). */
+  onPanelGesture: (gesture: PanelGesture) => VerificationState;
   markManualComplete: () => VerificationState;
   getState: () => VerificationState;
 }
@@ -62,6 +65,10 @@ export function createVerificationEvaluator(
   let minVel = Number.POSITIVE_INFINITY;
   let maxVel = Number.NEGATIVE_INFINITY;
   const activatedSet = new Set<HardwareControlId>();
+  // panel_combo: press controls already seen with every hold control held.
+  const comboDone = new Set<HardwareControlId>();
+  // panel_sequence: index of the next step to match.
+  let sequenceIndex = 0;
 
   const buildState = (): VerificationState => ({
     passed,
@@ -134,6 +141,26 @@ export function createVerificationEvaluator(
       return buildState();
     },
 
+    onPanelGesture: (gesture) => {
+      if (passed) return buildState();
+      if (rule.kind === "panel_combo") {
+        const holdsOk = rule.hold.every((h) => gesture.held.includes(h));
+        if (holdsOk && rule.press.includes(gesture.control)) {
+          comboDone.add(gesture.control);
+          activatedSet.add(gesture.control);
+          for (const h of rule.hold) activatedSet.add(h);
+        }
+        passed = rule.press.every((p) => comboDone.has(p));
+      } else if (rule.kind === "panel_sequence") {
+        if (gesture.control === rule.steps[sequenceIndex]) {
+          activatedSet.add(gesture.control);
+          sequenceIndex += 1;
+        }
+        passed = sequenceIndex >= rule.steps.length;
+      }
+      return buildState();
+    },
+
     markManualComplete: () => {
       passed = true;
       return buildState();
@@ -148,6 +175,7 @@ export function subscribeStudioVerification(
   onChange: (state: VerificationState) => void,
 ): {
   onVirtualControl: (controlId: HardwareControlId) => void;
+  onPanelGesture: (gesture: PanelGesture) => void;
   markManualComplete: () => void;
   dispose: () => void;
 } {
@@ -166,6 +194,7 @@ export function subscribeStudioVerification(
 
   return {
     onVirtualControl: (controlId) => onChange(evaluator.onVirtualControl(controlId)),
+    onPanelGesture: (gesture) => onChange(evaluator.onPanelGesture(gesture)),
     markManualComplete: () => onChange(evaluator.markManualComplete()),
     dispose: () => {
       unsubPads();

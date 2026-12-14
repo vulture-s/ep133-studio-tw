@@ -1,4 +1,6 @@
 import type { ControlActionIntent, ControlHighlight, HardwareControlId } from "@/domain/learn/types";
+import { type LocaleId, pick } from "@/i18n";
+import { toZhTW } from "@/i18n/zh-tw-text";
 
 export const ALL_HARDWARE_CONTROL_IDS: readonly HardwareControlId[] = [
   "OUTPUT",
@@ -315,6 +317,14 @@ const INTENT_VERB_ZH: Record<ControlActionIntent, string> = {
   verified: "已完成",
 };
 
+const INTENT_VERB_ZH_TW: Record<ControlActionIntent, string> = {
+  hold: "按住",
+  press: "點選",
+  turn: "轉動",
+  slide: "推拉",
+  verified: "已完成",
+};
+
 const INTENT_VERB_EN: Record<ControlActionIntent, string> = {
   hold: "HOLD",
   press: "PRESS",
@@ -325,12 +335,13 @@ const INTENT_VERB_EN: Record<ControlActionIntent, string> = {
 
 export function formatControlGuideText(
   controls: readonly ControlHighlight[],
-  locale: "zh-CN" | "en",
+  locale: LocaleId,
 ): string | null {
   if (controls.length === 0) return null;
-  const verbs = locale === "zh-CN" ? INTENT_VERB_ZH : INTENT_VERB_EN;
-  const parts = controls
-    .slice(0, 4)
-    .map((ctrl) => `${verbs[ctrl.intent]} ${ctrl.label ?? CONTROL_LABELS[ctrl.id]}`);
+  const verbs = pick(locale, { en: INTENT_VERB_EN, zhCN: INTENT_VERB_ZH, zhTW: INTENT_VERB_ZH_TW });
+  const parts = controls.slice(0, 4).map((ctrl) => {
+    const label = ctrl.label ?? CONTROL_LABELS[ctrl.id];
+    return `${verbs[ctrl.intent]} ${locale === "zh-TW" ? toZhTW(label) : label}`;
+  });
   return parts.join(" + ");
 }

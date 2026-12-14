@@ -39,6 +39,7 @@
   /* 语义状态色 */
   --color-good: #3fa96b;
   --color-warn: #efb02e;
+  --color-te-red-soft: #fff5f4;
 
   /* 字体栈 */
   --font-num: "DIN Alternate", "Bahnschrift", "D-DIN", "Barlow Semi Condensed", "Arial Narrow", sans-serif;
@@ -68,4 +69,85 @@
 .font-num {
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Dark theme. <html data-theme="dark"> is set by apps/studio stores/appearance-store.ts
+ * (explicit choice, or "system" following prefers-color-scheme). Only the surrounding
+ * UI darkens: surfaces and ink swap, signal colours stay. Surfaces that sit under
+ * bg-te-ink chips (text-te-white / text-paper) invert together, so those chips stay legible.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-ground: #141516;
+  --color-ground-grid: rgba(236, 235, 230, 0.035);
+  --color-ground-dot: rgba(236, 235, 230, 0.07);
+  --color-paper: #1d1f20;
+  --color-paper-2: #27292b;
+  --color-paper-3: #3a3d40;
+
+  --color-te-white: #232527;
+  --color-te-chassis: #2b2c2a;
+  --color-te-deck: #55595a;
+  --color-te-plate: #191b1c;
+  --color-te-line-soft: #3a3d40;
+  --color-te-grey: #7d858b;
+  --color-te-grey-dark: #9aa5ab;
+  --color-te-ink: #ecebe6;
+  --color-te-ink-2: #c6c9cd;
+  --color-te-muted: #a3a2a9;
+
+  --color-te-orange-soft: #4a2617;
+  --color-te-red-soft: #3a1714;
+
+  --color-line-subtle: rgba(236, 235, 230, 0.10);
+  --color-line: rgba(236, 235, 230, 0.17);
+  --color-line-strong: rgba(236, 235, 230, 0.32);
+
+  --shadow-te: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-te-key: 0 2px 0 rgba(0, 0, 0, 0.55);
+  --shadow-te-bevel: 2px 2px 0 #000000;
+  --shadow-te-bevel-soft: 2px 2px 0 #0b0c0d;
+  --shadow-te-stack: 3px 3px 0 #3a3d40, 4px 4px 0 #000000;
+}
+
+/*
+ * The EP-133 body (packages/hardware) is a physical light-grey object: inside it,
+ * restore the light values so tooltips, highlights and chips drawn with tokens keep
+ * the real unit's look in dark mode. Keep in sync with the @theme block above.
+ */
+:root[data-theme="dark"] [data-ep133-unit] {
+  color-scheme: light;
+
+  --color-ground: #eceeed;
+  --color-ground-grid: rgba(35, 31, 32, 0.05);
+  --color-ground-dot: rgba(35, 31, 32, 0.09);
+  --color-paper: #f8f9f8;
+  --color-paper-2: #e5e5e5;
+  --color-paper-3: #d1d3d4;
+
+  --color-te-white: #ffffff;
+  --color-te-chassis: #e4e3df;
+  --color-te-deck: #a8aaa9;
+  --color-te-plate: #f1f2f2;
+  --color-te-line-soft: #d1d3d4;
+  --color-te-grey: #989fa5;
+  --color-te-grey-dark: #818e95;
+  --color-te-ink: #231f20;
+  --color-te-ink-2: #4d5158;
+  --color-te-muted: #75737b;
+
+  --color-te-orange-soft: #ffd8c7;
+  --color-te-red-soft: #fff5f4;
+
+  --color-line-subtle: rgba(35, 31, 32, 0.10);
+  --color-line: rgba(35, 31, 32, 0.16);
+  --color-line-strong: rgba(35, 31, 32, 0.30);
+
+  --shadow-te: 0 1px 2px rgba(35, 31, 32, 0.06);
+  --shadow-te-key: 0 2px 0 rgba(35, 31, 32, 0.28);
+  --shadow-te-bevel: 2px 2px 0 #231f20;
+  --shadow-te-bevel-soft: 2px 2px 0 #818e95;
+  --shadow-te-stack: 3px 3px 0 #d1d3d4, 4px 4px 0 #231f20;
 }

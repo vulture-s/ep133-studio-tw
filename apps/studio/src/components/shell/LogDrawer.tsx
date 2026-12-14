@@ -72,7 +72,7 @@ export function LogDrawer() {
                 return (
                   <li
                     key={entry.id}
-                    className="flex items-start justify-between gap-2 rounded-[3px] border border-paper-3 bg-white/80 px-2.5 py-2 text-xs"
+                    className="flex items-start justify-between gap-2 rounded-[3px] border border-paper-3 bg-te-white/80 px-2.5 py-2 text-xs"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">

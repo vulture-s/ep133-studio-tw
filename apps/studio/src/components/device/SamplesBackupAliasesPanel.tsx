@@ -10,6 +10,7 @@ import type { DeviceSound } from "@/api/types";
 import { drawWave } from "@/components/sounds/design-draw";
 import { useConfirmAction } from "@/components/sounds/use-confirm-action";
 import { downloadAsset } from "@/components/ui/download";
+import { pick } from "@/i18n";
 import { useDesignerStore } from "@/stores/designer-store";
 import { useDeviceStore } from "@/stores/device-store";
 import { useI18n } from "@/stores/i18n-store";
@@ -113,7 +114,9 @@ export function SamplesBackupAliasesPanel() {
   const backupReused = typeof backup?.reused === "number" ? backup.reused : 0;
   const showBackupProgress = Boolean(backup && (backupBusy || backup.stage));
   const localizedWaveMessage =
-    waveMessage === "Choose a sample to inspect" && locale === "zh-CN" ? "选择左侧采样查看波形" : waveMessage;
+    waveMessage === "Choose a sample to inspect"
+      ? pick(locale, { en: waveMessage, zhCN: "选择左侧采样查看波形", zhTW: "選擇左側的採樣以檢視波形" })
+      : waveMessage;
 
   return (
     <div className="grid grid-cols-1 gap-4 text-xs xl:grid-cols-12">

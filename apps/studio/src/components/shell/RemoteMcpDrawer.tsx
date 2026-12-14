@@ -25,6 +25,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { pick } from "@/i18n";
 import { useEditorStore } from "@/stores/editor-store";
 import { useI18n } from "@/stores/i18n-store";
 import type { ViewId } from "@/stores/layout-store";
@@ -54,6 +55,24 @@ const PROMPT_RECIPES_ZH: readonly PromptRecipe[] = [
     id: "song",
     tag: "SONG",
     prompt: "把当前节奏编排成 Intro / Main / Break 三段式 Song",
+  },
+];
+
+const PROMPT_RECIPES_ZH_TW: readonly PromptRecipe[] = [
+  {
+    id: "bossa",
+    tag: "BEAT",
+    prompt: "寫一段 96 BPM 的 Bossa Lo-Fi 鼓點，加上 Ghost Snare",
+  },
+  {
+    id: "subkick",
+    tag: "SYNTH",
+    prompt: "在 Sound Designer 裡做一個 808 Sub Kick 音色",
+  },
+  {
+    id: "song",
+    tag: "SONG",
+    prompt: "把目前的節奏編成 Intro / Main / Break 三段式 Song",
   },
 ];
 
@@ -123,7 +142,6 @@ function CopyButton({
 
 export function RemoteMcpDrawer() {
   const { locale, messages } = useI18n();
-  const isZh = locale === "zh-CN";
   const mcp = messages.remoteMcp;
 
   const open = useRemoteMcpStore((s) => s.open);
@@ -188,7 +206,11 @@ export function RemoteMcpDrawer() {
           ? mcp.statusError
           : mcp.statusDisconnected;
 
-  const recipes = isZh ? PROMPT_RECIPES_ZH : PROMPT_RECIPES_EN;
+  const recipes = pick(locale, {
+    en: PROMPT_RECIPES_EN,
+    zhCN: PROMPT_RECIPES_ZH,
+    zhTW: PROMPT_RECIPES_ZH_TW,
+  });
 
   const tapeEntries = useMemo<CommandTapeEntry[]>(() => {
     const entries: CommandTapeEntry[] = [];
@@ -196,7 +218,7 @@ export function RemoteMcpDrawer() {
       entries.push({
         id: "__active__",
         tool: activeTool,
-        summary: isZh ? "执行中…" : "Running...",
+        summary: pick(locale, { en: "Running...", zhCN: "执行中…", zhTW: "執行中…" }),
         timestamp: "LIVE",
         status: "running",
       });
@@ -215,7 +237,7 @@ export function RemoteMcpDrawer() {
       });
     }
     return entries;
-  }, [activeTool, historyCount, isZh, recentCalls, undoneIds]);
+  }, [activeTool, historyCount, locale, recentCalls, undoneIds]);
 
   const callsById = useMemo(() => {
     return new Map(recentCalls.map((call) => [call.id, call]));
@@ -368,7 +390,13 @@ export function RemoteMcpDrawer() {
           <section className="space-y-1.5">
             <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-te-muted">
               <TerminalIcon className="size-3 text-te-orange" aria-hidden="true" />
-              <span>{isZh ? "乐手常用指令模板" : "Musician Prompt Recipes"}</span>
+              <span>
+                {pick(locale, {
+                  en: "Musician Prompt Recipes",
+                  zhCN: "乐手常用指令模板",
+                  zhTW: "樂手常用指令範本",
+                })}
+              </span>
             </div>
             <ul className="space-y-1.5">
               {recipes.map((recipe) => (
@@ -452,16 +480,11 @@ export function RemoteMcpDrawer() {
               onLocate={handleLocate}
               onUndo={handleUndo}
               emptyLabel={mcp.noCallsYet}
-              labels={
-                isZh
-                  ? {
-                      audition: "试听",
-                      locate: "定位",
-                      undo: "撤销",
-                      undone: "已撤销",
-                    }
-                  : undefined
-              }
+              labels={pick(locale, {
+                en: undefined,
+                zhCN: { audition: "试听", locate: "定位", undo: "撤销", undone: "已撤销" },
+                zhTW: { audition: "試聽", locate: "定位", undo: "復原", undone: "已復原" },
+              })}
             />
           </section>
         </div>

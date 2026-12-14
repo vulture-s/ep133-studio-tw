@@ -39,7 +39,10 @@
 
 @media (min-width: 920px) and (min-height: 560px) {
   [data-studio-shell] {
-    height: 100dvh;
+    /* Web zoom uses CSS zoom on <html> (stores/appearance-store.ts), which scales
+       viewport units too; divide them back so the shell still fills exactly one screen.
+       Desktop zooms through Electron and never sets --app-zoom. */
+    height: calc(100dvh / var(--app-zoom, 1));
     overflow: hidden;
   }
 
@@ -63,4 +66,15 @@
 
 [data-studio-shell][data-focus="true"] [data-slot="studio-sidebar"] {
   display: none;
+}
+
+/* Dark theme safety net: a stray Tailwind bg-white would be a glaring white slab under
+   light ink. Map it to the card surface (inside the EP-133 body the token is white again). */
+:root[data-theme="dark"] .bg-white {
+  background-color: var(--color-te-white);
+}
+
+/* Same viewport-unit correction for the shell's min-h-dvh (see the zoom note above). */
+[data-studio-shell] {
+  min-height: calc(100dvh / var(--app-zoom, 1));
 }

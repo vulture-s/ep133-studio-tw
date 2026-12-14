@@ -18,15 +18,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { GuideMarkdownView } from "@/components/learn/GuideMarkdownView";
 import { highlightsToComboSteps } from "@/components/learn/LearnHardwareUnit";
 import { extractControlsFromMarkdown } from "@/domain/learn/control-registry";
+import { onPanelGesture } from "@/domain/learn/panel-gesture-bus";
 import type {
   AudioDemoSpec,
   ControlHighlight,
-  GuideCatalogEntry,
   HardwareControlId,
   TutorialDocument,
   TutorialSection,
 } from "@/domain/learn/types";
 import { subscribeStudioVerification, type VerificationState } from "@/domain/learn/verify-engine";
+import { type GuideDocLang, guideEntryTitle } from "@/i18n/learn-titles";
 import { useEditorStore } from "@/stores/editor-store";
 import { useI18n } from "@/stores/i18n-store";
 import { type LearnViewMode, useLearnStore } from "@/stores/learn-store";
@@ -34,13 +35,9 @@ import { useStudioStore } from "@/stores/studio-store";
 
 export interface TutorialArchetypeRendererProps {
   doc: TutorialDocument;
-  docLang: "zh-CN" | "en";
+  docLang: GuideDocLang;
   onSelectChapter: (id: string) => void;
   onNavigateDoc: (resolvedRelPath: string) => void;
-}
-
-function entryDisplayTitle(entry: GuideCatalogEntry, lang: "zh-CN" | "en"): string {
-  return lang === "zh-CN" ? (entry.zhTitle ?? entry.title) : entry.title;
 }
 
 function padCellToKeyAndId(rawPad: string): { padKey: PadKey; ctrlId: HardwareControlId } | null {
@@ -175,7 +172,9 @@ function StepVerifyBar({
       }
     });
     subRef.current = handle;
+    const unsubGestures = onPanelGesture((gesture) => handle.onPanelGesture(gesture));
     return () => {
+      unsubGestures();
       handle.dispose();
       subRef.current = null;
     };
@@ -267,7 +266,7 @@ export function TutorialArchetypeRenderer({
   onSelectChapter,
   onNavigateDoc,
 }: TutorialArchetypeRendererProps) {
-  const { messages } = useI18n();
+  const { locale, messages } = useI18n();
   const ml = messages.learn;
 
   const viewMode = useLearnStore((s) => s.viewMode);
@@ -392,7 +391,7 @@ export function TutorialArchetypeRenderer({
                     ) : null}
                   </div>
                   <span className="text-xs font-semibold text-te-ink">
-                    {entryDisplayTitle(child, docLang)}
+                    {guideEntryTitle(child, docLang, locale)}
                   </span>
                 </PlainButton>
               );

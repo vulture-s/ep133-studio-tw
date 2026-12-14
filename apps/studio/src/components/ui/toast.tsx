@@ -7,6 +7,7 @@ import {
   ToastTitle,
 } from "@ep133/ui/toast";
 import { AlertTriangleIcon, CheckCircle2Icon, InfoIcon, XCircleIcon, XIcon } from "lucide-react";
+import { useEffect } from "react";
 import { MESSAGES_BY_LOCALE, type Messages } from "@/i18n";
 import type { NotificationKey } from "@/i18n/locales/notifications";
 import { useI18n, useI18nStore } from "@/stores/i18n-store";
@@ -14,6 +15,16 @@ import { useI18n, useI18nStore } from "@/stores/i18n-store";
 type NotificationText = NotificationKey | ((messages: Messages) => string);
 type NotificationValues = Record<string, string | number>;
 const queue = createToaster<string>();
+
+/**
+ * Reading time for a toast: max(4 s, 0.5 s + characters ÷ 4.5 chars/s), capped at 15 s.
+ * Errors return Infinity: they stay until the close button or Escape dismisses them.
+ */
+export function toastDuration(type: "success" | "info" | "error", text: string): number {
+  if (type === "error") return Number.POSITIVE_INFINITY;
+  const chars = Array.from(text.replace(/\s+/g, "")).length;
+  return Math.min(15000, Math.max(4000, Math.round(500 + (chars / 4.5) * 1000)));
+}
 
 function formatTitle(messages: Messages, text: NotificationText, values?: NotificationValues) {
   if (typeof text === "function") return text(messages);
@@ -71,10 +82,13 @@ function showToast(
     diagnostics: raw && !detailKey ? raw : undefined,
   };
   const messages = MESSAGES_BY_LOCALE[useI18nStore.getState().locale];
+  const title = content.title(messages);
+  const description = detailKey ? messages.notifications[detailKey] : undefined;
   queue({
     type,
-    title: content.title(messages),
-    description: detailKey ? messages.notifications[detailKey] : undefined,
+    title,
+    description,
+    duration: toastDuration(type, `${title}${description ?? ""}`),
     data: content,
   });
 }
@@ -85,8 +99,22 @@ export const studioToaster = {
   error: (text: NotificationText, reason?: unknown) => showToast("error", text, undefined, reason),
 };
 
+export const studioToastQueue = queue;
+
 export function StudioToastRegion() {
   const { messages } = useI18n();
+  useEffect(() => {
+    // Errors never auto-dismiss, so Escape anywhere closes the newest one
+    // (the toast's own Escape only fires while it has focus).
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      const newestError = queue.toasts().find((t) => t.type === "error");
+      if (!newestError) return;
+      queue.dismiss(newestError.id);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
   const copy = messages.notifications;
   return (
     <ToastRegion
@@ -103,7 +131,7 @@ export function StudioToastRegion() {
         return (
           <ToastPrimitive
             data-slot="toast"
-            className="flex items-start gap-2.5 rounded-[4px] border-[1.5px] border-te-ink bg-paper p-3 text-te-ink shadow-te data-[type=error]:border-te-red data-[type=error]:bg-[#fff5f4] data-[type=warning]:border-warn data-[type=success]:border-good"
+            className="flex items-start gap-2.5 rounded-[4px] border-[1.5px] border-te-ink bg-paper p-3 text-te-ink shadow-te data-[type=error]:border-te-red data-[type=error]:bg-te-red-soft data-[type=warning]:border-warn data-[type=success]:border-good"
           >
             <span className="mt-0.5 shrink-0" aria-hidden="true">
               <CheckCircle2Icon className="hidden size-4 text-good in-data-[type=success]:block" />

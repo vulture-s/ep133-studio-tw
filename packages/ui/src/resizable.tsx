@@ -56,7 +56,7 @@ export function ResizableHandle({
       data-slot="resizable-handle"
       className={(state) =>
         cn(
-          "group relative z-10 flex shrink-0 items-center justify-center bg-[#f4f2ec] outline-none select-none touch-none transition-colors hover:bg-te-orange/15 focus-visible:bg-te-orange/20 data-[dragging]:bg-te-orange/20",
+          "group relative z-10 flex shrink-0 items-center justify-center bg-paper outline-none select-none touch-none transition-colors hover:bg-te-orange/15 focus-visible:bg-te-orange/20 data-[dragging]:bg-te-orange/20",
           state.orientation === "vertical" ? "h-2 w-full cursor-row-resize" : "h-full w-2 cursor-col-resize",
           typeof className === "function" ? className(state) : className,
         )

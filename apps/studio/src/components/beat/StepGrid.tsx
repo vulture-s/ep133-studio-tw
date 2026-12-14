@@ -15,8 +15,16 @@ import { Input } from "@ep133/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@ep133/ui/popover";
 import { SelectField } from "@ep133/ui/select";
 import { ArrowDownIcon, ArrowUpIcon, MusicIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { PatternTarget } from "@/api/types";
+import { RenameTrackDialog } from "@/components/beat/RenameTrackDialog";
 import { studioToaster } from "@/components/ui/toast";
 import { useEditorStore } from "@/stores/editor-store";
 import { useI18n } from "@/stores/i18n-store";
@@ -95,7 +103,7 @@ function cellClasses(
       : "";
 
   return [
-    "relative flex h-7 cursor-pointer select-none items-end justify-center rounded-xs border font-num text-[10px] transition-colors [&.playhead]:z-[1] [&.playhead]:outline-2 [&.playhead]:outline-te-orange [&.playhead]:outline-offset-1",
+    STEP_CELL_BASE_CLS,
     isHold ? "overflow-visible" : "overflow-hidden",
     surfaceCls,
     boundaryCls,
@@ -103,6 +111,58 @@ function cellClasses(
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+/**
+ * Step cells change state instantly: no colour transition. A `transition-colors`
+ * here also animated `outline-color` from `currentColor` (ink), so the focus ring
+ * and the playhead (which moves faster than the 150 ms fade) both read as near-black.
+ * Focus = blue outline with offset; playhead = orange outer ring (box-shadow), so the
+ * two can show on the same cell. Press feedback comes from the JS `step-pressed`
+ * class because `startPaint` calls preventDefault, which suppresses `:active`.
+ */
+export const STEP_CELL_BASE_CLS =
+  "relative flex h-11 cursor-pointer select-none items-end justify-center rounded-xs border font-num text-[10px] transition-none focus-visible:z-[2] focus-visible:outline-2 focus-visible:outline-te-blue focus-visible:outline-offset-2 [&.playhead]:z-[1] [&.playhead]:shadow-[0_0_0_2px_var(--color-te-orange)] [&.step-pressed]:translate-y-px [&.step-pressed]:brightness-90";
+
+export const STEP_PRESSED_CLASS = "step-pressed";
+
+function clearPressedCells() {
+  for (const el of document.querySelectorAll(`.${STEP_PRESSED_CLASS}`)) {
+    el.classList.remove(STEP_PRESSED_CLASS);
+  }
+}
+
+const STEP_FOCUS_DELTA: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+};
+
+/**
+ * Arrow keys walk the step grid like a spreadsheet (Home/End jump to the row ends),
+ * so a pattern can be edited without the mouse: arrows to move, Enter/Space to set.
+ * Returns true when the key was a navigation key.
+ */
+function moveStepFocus(
+  ev: ReactKeyboardEvent<HTMLButtonElement>,
+  trackIdx: number,
+  step: number,
+  length: number,
+): boolean {
+  let target: [number, number] | null = null;
+  const delta = STEP_FOCUS_DELTA[ev.key];
+  if (delta) target = [trackIdx + delta[0], step + delta[1]];
+  else if (ev.key === "Home") target = [trackIdx, 0];
+  else if (ev.key === "End") target = [trackIdx, length - 1];
+  if (!target) return false;
+  ev.preventDefault();
+  const [t, st] = target;
+  if (st < 0 || st >= length || t < 0) return true;
+  const grid = ev.currentTarget.closest("[data-step-grid]") ?? document;
+  const next = grid.querySelector<HTMLButtonElement>(`button[data-track="${t}"][data-step="${st}"]`);
+  next?.focus();
+  return true;
 }
 
 interface PaintSession {
@@ -166,6 +226,7 @@ export function StepGrid() {
 
   const scrollerRef = useRef<HTMLDivElement>(null);
   const columnRefs = useRef<Record<number, HTMLElement[]>>({});
+  const [renamingIndex, setRenamingIndex] = useState<number | null>(null);
   const activeStepRef = useRef<number | null>(null);
   const paintingRef = useRef<PaintSession | null>(null);
 
@@ -244,10 +305,15 @@ export function StepGrid() {
       const trackAttr = Number(el.dataset.track);
       const step = Number(el.dataset.step);
       if (trackAttr !== session.trackIndex || Number.isNaN(step)) return;
+      if (!el.classList.contains(STEP_PRESSED_CLASS)) {
+        clearPressedCells();
+        el.classList.add(STEP_PRESSED_CLASS);
+      }
       applyPaintStep(step);
     };
 
     const endPaint = () => {
+      clearPressedCells();
       const session = paintingRef.current;
       if (!session) return;
       if (session.mode === "pending-cycle" && !session.moved) {
@@ -368,9 +434,12 @@ export function StepGrid() {
   };
 
   const handleRenameTrack = (index: number) => {
+    if (!model.tracks[index]) return;
+    setRenamingIndex(index);
+  };
+  const applyRenameTrack = (index: number, nextName: string) => {
     const track = model.tracks[index];
     if (!track) return;
-    const nextName = window.prompt(`Rename '${track.name}' to:`, track.name);
     if (!nextName || nextName === track.name) return;
     if (!/^[A-Za-z0-9][\w.-]*$/.test(nextName)) {
       studioToaster.error("invalidTrackName");
@@ -485,10 +554,11 @@ export function StepGrid() {
           <p className="py-4 font-mono text-xs text-te-muted">{messages.beat.noTracks}</p>
         ) : (
           <div
+            data-step-grid
             className="flex w-full min-w-max flex-col gap-1.5"
             style={
               {
-                "--step-size": "22px",
+                "--step-size": "36px",
                 "--step-beat-gap": "4px",
                 "--step-bar-gap": "10px",
                 "--step-columns": columns,
@@ -674,8 +744,19 @@ export function StepGrid() {
                             data-track={trackIdx}
                             data-step={step}
                             aria-label={`${track.name} step ${step + 1}: ${sym}`}
-                            onPointerDown={(ev) => startPaint(ev, trackIdx, step)}
+                            onPointerDown={(ev) => {
+                              clearPressedCells();
+                              ev.currentTarget.classList.add(STEP_PRESSED_CLASS);
+                              startPaint(ev, trackIdx, step);
+                            }}
+                            onPointerEnter={(ev) => {
+                              if (paintingRef.current) ev.currentTarget.classList.add(STEP_PRESSED_CLASS);
+                            }}
+                            onPointerLeave={(ev) => ev.currentTarget.classList.remove(STEP_PRESSED_CLASS)}
+                            onPointerUp={(ev) => ev.currentTarget.classList.remove(STEP_PRESSED_CLASS)}
+                            onPointerCancel={(ev) => ev.currentTarget.classList.remove(STEP_PRESSED_CLASS)}
                             onKeyDown={(ev) => {
+                              if (moveStepFocus(ev, trackIdx, step, length)) return;
                               if (ev.key === "Enter" || ev.key === " ") {
                                 ev.preventDefault();
                                 editModel((draft) => {
@@ -709,7 +790,7 @@ export function StepGrid() {
                               <span
                                 aria-hidden="true"
                                 style={{ height: `${barHeightPct}%` }}
-                                className={`w-full transition-[height] duration-75 ${
+                                className={`w-full transition-none ${
                                   isAccent ? "bg-te-orange" : isGhost ? "bg-te-grey" : "bg-te-ink"
                                 }`}
                               />
@@ -882,6 +963,15 @@ export function StepGrid() {
           </div>
         ) : null}
       </div>
+      <RenameTrackDialog
+        name={renamingIndex !== null ? (model.tracks[renamingIndex]?.name ?? null) : null}
+        onCancel={() => setRenamingIndex(null)}
+        onConfirm={(nextName) => {
+          const index = renamingIndex;
+          setRenamingIndex(null);
+          if (index !== null) applyRenameTrack(index, nextName);
+        }}
+      />
     </div>
   );
 }

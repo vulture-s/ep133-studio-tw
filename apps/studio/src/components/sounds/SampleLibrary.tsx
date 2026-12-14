@@ -19,6 +19,7 @@ import type { SampleCategory } from "@/audio/sample-catalog";
 import { SampleLibraryInspector } from "@/components/sounds/SampleLibraryInspector";
 import { downloadSamples, encodeSampleFile, readSampleWave } from "@/components/sounds/sample-library-audio";
 import { useConfirmAction } from "@/components/sounds/use-confirm-action";
+import { pick } from "@/i18n";
 import { useDeviceStore } from "@/stores/device-store";
 import { useI18n } from "@/stores/i18n-store";
 import { usePadsStore } from "@/stores/pads-store";
@@ -62,6 +63,18 @@ const BANKS_ZH = [
   "用户 2",
   "音效",
 ] as const;
+const BANKS_ZH_TW = [
+  "大鼓",
+  "小鼓",
+  "鈸",
+  "打擊樂",
+  "貝斯",
+  "旋律",
+  "Loop",
+  "使用者 1",
+  "使用者 2",
+  "音效",
+] as const;
 const SAMPLE_DRAG_TYPE = "application/x-ep133-slots";
 type DropTarget = { slot?: number; pad?: string; group?: GroupId };
 type SelectionMode = "single" | "toggle" | "range";
@@ -70,8 +83,7 @@ const bankStart = (bank: number) => Math.max(1, bank * 100);
 
 export function SampleLibrary() {
   const { locale, messages } = useI18n();
-  const zh = locale === "zh-CN";
-  const t = (zhText: string, enText: string) => (zh ? zhText : enText);
+  const t = (zhCN: string, en: string, zhTW: string) => pick(locale, { en, zhCN, zhTW });
   const isSoundsView = useStudioStore((s) => s.view === "sounds");
   const port = useStudioStore((s) =>
     s.server?.connection.connected && !s.server.connection.simulated ? s.server.connection.port : null,
@@ -358,7 +370,7 @@ export function SampleLibrary() {
     const transfer = (async () => {
       try {
         await operation();
-        setStatus(t("操作完成", "Done"));
+        setStatus(t("操作完成", "Done", "操作完成"));
       } catch (cause) {
         setFailure(true);
         setStatus(cause instanceof Error ? cause.message : String(cause));
@@ -379,7 +391,7 @@ export function SampleLibrary() {
         ? PAD_KEYS.map((key) => target.group + key)
         : [pad];
     if (expectedProject === null)
-      throw new Error(t("请先读取真机工程。", "Read the active device project first."));
+      throw new Error(t("请先读取真机工程。", "Read the active device project first.", "請先讀取真機專案。"));
     try {
       for (const [index, slot] of slots.slice(0, labels.length).entries()) {
         const label = labels[index];
@@ -398,7 +410,7 @@ export function SampleLibrary() {
     uploads.current = uploads.current.then(async () => {
       await activeTransfer.current;
       await run(
-        t("正在上传采样…", "Uploading samples…"),
+        t("正在上传采样…", "Uploading samples…", "正在上傳採樣…"),
         async () => {
           setRecentUploads([]);
           const occupied = new Set(useDeviceStore.getState().directory?.sounds.map((sound) => sound.slot));
@@ -407,7 +419,11 @@ export function SampleLibrary() {
           );
           if (free.length < files.length)
             throw new Error(
-              t("所选槽位之后没有足够的空槽。", "There are not enough free slots after the selected slot."),
+              t(
+                "所选槽位之后没有足够的空槽。",
+                "There are not enough free slots after the selected slot.",
+                "所選槽位之後沒有足夠的空槽。",
+              ),
             );
           const complete: number[] = [];
           for (const [index, file] of files.entries()) {
@@ -449,7 +465,8 @@ export function SampleLibrary() {
       .split(",")
       .map(Number)
       .filter((slot) => soundBySlot.has(slot));
-    if (slots.length) void run(t("正在分配…", "Assigning…"), () => assign(slots, target, project));
+    if (slots.length)
+      void run(t("正在分配…", "Assigning…", "正在分配…"), () => assign(slots, target, project));
   }
 
   function startRename(sound = activeSound) {
@@ -484,7 +501,7 @@ export function SampleLibrary() {
     } else if (event.key === "Enter" || event.key === "F2") {
       startRename(soundBySlot.get(slot));
     } else if (event.key === "ArrowLeft" && event.shiftKey && activeSound) {
-      void run(t("正在分配…", "Assigning…"), () => assign([slot], {}, project));
+      void run(t("正在分配…", "Assigning…", "正在分配…"), () => assign([slot], {}, project));
     } else {
       return;
     }
@@ -502,7 +519,7 @@ export function SampleLibrary() {
   const usedMb = (listing?.bytes ?? 0) / 1e6;
   const binderItems = BANKS.map((label, index) => ({
     value: String(index),
-    label: zh ? (BANKS_ZH[index] ?? label) : label,
+    label: pick(locale, { en: label, zhCN: BANKS_ZH[index] ?? label, zhTW: BANKS_ZH_TW[index] ?? label }),
     range: `${bankStart(index)}–${index * 100 + 99}`,
     dark: index === 9,
   }));
@@ -521,7 +538,10 @@ export function SampleLibrary() {
 
   return (
     <div className="grid min-w-0 gap-3 text-xs xl:grid-cols-[minmax(0,1.55fr)_minmax(240px,0.85fr)]">
-      <section className="min-w-0 space-y-2.5" aria-label={t("真机采样槽位", "Device sample slots")}>
+      <section
+        className="min-w-0 space-y-2.5"
+        aria-label={t("真机采样槽位", "Device sample slots", "真機採樣槽位")}
+      >
         <div className="flex items-start gap-0">
           <div className="min-w-0 flex-1 overflow-hidden rounded-sm border border-te-ink bg-te-white shadow-te-stack">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink bg-te-orange px-3 py-1.5 text-te-white">
@@ -535,7 +555,7 @@ export function SampleLibrary() {
                   </span>
                 ) : offlineCatalog?.samples.length && !port ? (
                   <span className="rounded-xs bg-te-ink/20 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase">
-                    {t("内置 222 CC0 离线库", "222 CC0 OFFLINE")}
+                    {t("内置 222 CC0 离线库", "222 CC0 OFFLINE", "內建 222 CC0 離線庫")}
                   </span>
                 ) : null}
               </div>
@@ -546,7 +566,7 @@ export function SampleLibrary() {
                   type="button"
                   size="xs"
                   variant="ghost-dark"
-                  aria-label={t("刷新采样库", "Refresh sample library")}
+                  aria-label={t("刷新采样库", "Refresh sample library", "重新整理採樣庫")}
                   disabled={!port || loading || busy}
                   onClick={() => void loadSamples(true)}
                 >
@@ -558,8 +578,8 @@ export function SampleLibrary() {
             <div className="flex flex-wrap items-center gap-1.5 border-b border-te-line-soft bg-te-plate px-2.5 py-1.5">
               <Input
                 type="search"
-                aria-label={t("搜索采样", "Search samples")}
-                placeholder={t("搜索名称或槽位 001–999", "Search name or 001–999")}
+                aria-label={t("搜索采样", "Search samples", "搜尋採樣")}
+                placeholder={t("搜索名称或槽位 001–999", "Search name or 001–999", "搜尋名稱或槽位 001–999")}
                 value={query}
                 onChange={(event) => {
                   setQuery(event.target.value);
@@ -575,19 +595,19 @@ export function SampleLibrary() {
                 aria-pressed={occupiedOnly}
                 onClick={() => setOccupiedOnly(!occupiedOnly)}
               >
-                {t("隐藏空槽", "Hide empty slots")}
+                {t("隐藏空槽", "Hide empty slots", "隱藏空槽")}
               </Button>
             </div>
 
             <div className="grid grid-cols-[3.25rem_minmax(8rem,1fr)_3.25rem_4.25rem] gap-2 border-b border-te-line-soft bg-te-plate/70 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-te-ink-2">
-              <span>{t("槽位", "Slot")}</span>
-              <span>{t("采样", "Sample")}</span>
-              <span>{t("Pad", "Pad")}</span>
-              <span className="text-right">{t("时长", "Len")}</span>
+              <span>{t("槽位", "Slot", "槽位")}</span>
+              <span>{t("采样", "Sample", "採樣")}</span>
+              <span>{t("Pad", "Pad", "Pad")}</span>
+              <span className="text-right">{t("时长", "Len", "長度")}</span>
             </div>
 
             <section
-              aria-label={t("采样列表", "Sample list")}
+              aria-label={t("采样列表", "Sample list", "採樣列表")}
               className="thin-scroll max-h-[320px] min-h-[150px] overflow-y-auto divide-y divide-te-line-soft/50"
               onDragOver={(event) => {
                 if (event.dataTransfer.types.includes("Files") && port) event.preventDefault();
@@ -608,7 +628,7 @@ export function SampleLibrary() {
                         type="button"
                         tabIndex={cursor === slot || (rows[0] === slot && !rows.includes(cursor)) ? 0 : -1}
                         draggable={Boolean(sound && port)}
-                        aria-label={`${slotLabel(slot)} ${sound?.name ?? t("空槽", "Empty slot")}`}
+                        aria-label={`${slotLabel(slot)} ${sound?.name ?? t("空槽", "Empty slot", "空槽")}`}
                         aria-pressed={isSelected}
                         title={linked.length ? `${slotLabel(slot)} · ${linked.join(", ")}` : slotLabel(slot)}
                         onClick={(event) => clickRow(event, slot)}
@@ -661,7 +681,7 @@ export function SampleLibrary() {
                               : "truncate font-mono text-[11px] text-te-muted/65"
                           }
                         >
-                          {sound?.name ?? t("空槽", "Empty slot")}
+                          {sound?.name ?? t("空槽", "Empty slot", "空槽")}
                         </span>
                         <span className="truncate font-num text-[10px] font-semibold text-te-ink-2">
                           {linked.join(" ")}
@@ -708,7 +728,11 @@ export function SampleLibrary() {
                 <p className="p-4 text-center font-mono text-xs text-te-muted">
                   {loading
                     ? messages.device.reading
-                    : t("连接 EP‑133 以读取硬件采样槽位。", "Connect an EP-133 to read device sample slots.")}
+                    : t(
+                        "连接 EP‑133 以读取硬件采样槽位。",
+                        "Connect an EP-133 to read device sample slots.",
+                        "連線 EP‑133 以讀取硬體採樣槽位。",
+                      )}
                 </p>
               )}
             </section>
@@ -735,7 +759,7 @@ export function SampleLibrary() {
           >
             <FileInputTrigger className={buttonVariants({ variant: "primary" })}>
               <Upload size={13} />
-              {t("上传", "Upload")}
+              {t("上传", "Upload", "上傳")}
             </FileInputTrigger>
           </FileInput>
           <Button
@@ -745,16 +769,18 @@ export function SampleLibrary() {
             onClick={() => audition(cursor)}
           >
             <Play size={13} />
-            {t("试听", "Audition")}
+            {t("试听", "Audition", "試聽")}
           </Button>
           <Button
             type="button"
             variant="outline"
             disabled={locked || !selectedOrActive.length}
-            onClick={() => void run(t("正在下载…", "Downloading…"), () => downloadSamples(selectedOrActive))}
+            onClick={() =>
+              void run(t("正在下载…", "Downloading…", "正在下載…"), () => downloadSamples(selectedOrActive))
+            }
           >
             <Download size={13} />
-            {t("下载", "Download")}
+            {t("下载", "Download", "下載")}
             {selectedOrActive.length > 1 ? ` (${selectedOrActive.length})` : ""}
           </Button>
           <Button
@@ -764,17 +790,17 @@ export function SampleLibrary() {
             onClick={() => startRename()}
           >
             <Pencil size={13} />
-            {t("重命名", "Rename")}
+            {t("重命名", "Rename", "重新命名")}
           </Button>
           <Button
             type="button"
             variant="ghost"
             disabled={locked || !canDelete}
-            aria-label={t("删除选中的工作台上传", "Delete selected workbench uploads")}
+            aria-label={t("删除选中的工作台上传", "Delete selected workbench uploads", "刪除選取的上傳檔案")}
             onClick={() =>
               confirmOrRun(deleteKey, () =>
                 run(
-                  t("正在删除…", "Deleting…"),
+                  t("正在删除…", "Deleting…", "正在刪除…"),
                   async () => {
                     for (const slot of selectedSlots) await command("delete_upload", { slot });
                     setSelection([]);
@@ -785,11 +811,17 @@ export function SampleLibrary() {
             }
           >
             <Trash2 size={13} />
-            {isConfirming(deleteKey) ? t("确认删除", "Confirm delete") : t("删除", "Delete")}
+            {isConfirming(deleteKey)
+              ? t("确认删除", "Confirm delete", "確認刪除")
+              : t("删除", "Delete", "刪除")}
           </Button>
           {selection.length > 1 && (
             <span className="font-mono text-[10px] text-te-muted">
-              {t(`已选 ${selection.length} 个`, `${selection.length} selected`)}
+              {t(
+                `已选 ${selection.length} 个`,
+                `${selection.length} selected`,
+                `已選 ${selection.length} 個`,
+              )}
             </span>
           )}
         </div>
@@ -800,7 +832,7 @@ export function SampleLibrary() {
               event.preventDefault();
               if (!rename.name.trim()) return;
               void run(
-                t("正在重命名…", "Renaming…"),
+                t("正在重命名…", "Renaming…", "正在重新命名…"),
                 async () => {
                   await command("sample_rename", {
                     slot: rename.slot,
@@ -815,7 +847,7 @@ export function SampleLibrary() {
           >
             <Input
               autoFocus
-              aria-label={t("采样新名称", "New sample name")}
+              aria-label={t("采样新名称", "New sample name", "採樣新名稱")}
               value={rename.name}
               onChange={(event) => setRename({ ...rename, name: event.target.value })}
               maxLength={16}
@@ -827,7 +859,7 @@ export function SampleLibrary() {
               }}
             />
             <Button type="submit" variant="dark" disabled={locked || !rename.name.trim()}>
-              {t("保存名称", "Save name")}
+              {t("保存名称", "Save name", "儲存名稱")}
             </Button>
             <Button type="button" variant="ghost" onClick={() => setRename(null)}>
               {messages.device.cancel}
@@ -869,14 +901,14 @@ export function SampleLibrary() {
         onDrop={drop}
         onAssign={() => {
           const slot = activeSound?.slot ?? selectedSlots[0];
-          if (slot) void run(t("正在分配…", "Assigning…"), () => assign([slot], {}, project));
+          if (slot) void run(t("正在分配…", "Assigning…", "正在分配…"), () => assign([slot], {}, project));
         }}
         onAssignGroup={() =>
-          void run(t("正在分配…", "Assigning…"), () => assign(selectedSlots, { group }, project))
+          void run(t("正在分配…", "Assigning…", "正在分配…"), () => assign(selectedSlots, { group }, project))
         }
         onTrim={(start, end) => {
           if (project === null || !activeSound) return;
-          void run(t("正在保存裁剪…", "Saving trim…"), async () => {
+          void run(t("正在保存裁剪…", "Saving trim…", "正在儲存裁剪…"), async () => {
             await command("pad_trim", { project, pad, slot: activeSound.slot, start, end });
             await loadMap();
           });

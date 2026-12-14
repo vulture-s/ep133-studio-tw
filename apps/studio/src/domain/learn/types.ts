@@ -43,15 +43,43 @@ export type VerificationRule =
   | { kind: "device_pad_sound_changed"; pad: string }
   | { kind: "device_pad_hit"; pad?: string; count: number; minVelocitySpread?: number }
   | { kind: "device_transport_bpm"; min: number; max: number; requirePlaying?: boolean }
-  | { kind: "virtual_control_action"; controls: HardwareControlId[] };
+  | { kind: "virtual_control_action"; controls: HardwareControlId[] }
+  /**
+   * Hold-combo (audit C1): every `press` control must go down while every `hold` control is
+   * held (pointer, keyboard, mouse sticky hold or — for SHIFT — the latch). Order matters:
+   * pressing `press` first and `hold` afterwards does not count.
+   */
+  | { kind: "panel_combo"; hold: HardwareControlId[]; press: HardwareControlId[] }
+  /** Ordered presses (e.g. RECORD then PLAY): each must come after the previous one. */
+  | { kind: "panel_sequence"; steps: HardwareControlId[] };
+
+/**
+ * Overlay text is authored in Simplified Chinese (zh-TW is converted at display time with
+ * `toZhTW`) plus a hand-written English twin (`…En`). The English field is required so a
+ * missing translation is a type error; `localizeTutorialDocument` picks the text per UI locale.
+ */
+export interface OverlayScreenPreview extends ScreenPreviewOverlay {
+  captionEn: string;
+}
+
+export interface OverlayTheoryNote {
+  title: string;
+  body: string;
+  titleEn: string;
+  bodyEn: string;
+}
+
+export interface OverlayAudioDemoSpec extends AudioDemoSpec {
+  labelEn: string;
+}
 
 export interface StepOverlay {
   /** Matches `## <stepNumber>.` anchor (`step-<n>`), numeric string (`"1"`), or full `section.id`. */
   stepAnchor: string;
   controlsOverride?: ControlHighlight[];
-  screenPreview?: ScreenPreviewOverlay;
-  theoryNote?: { title: string; body: string };
-  demos?: AudioDemoSpec[];
+  screenPreview?: OverlayScreenPreview;
+  theoryNote?: OverlayTheoryNote;
+  demos?: OverlayAudioDemoSpec[];
   verify?: VerificationRule;
 }
 
@@ -68,9 +96,14 @@ export interface TutorialSection {
   rawMarkdown: string;
   controls: ControlHighlight[];
   assets: GuideAssetRef[];
-  screenPreview?: ScreenPreviewOverlay;
-  theoryNote?: { title: string; body: string };
-  demos?: AudioDemoSpec[];
+  /**
+   * Straight from the overlay (Chinese source + optional `…En` twin) after compiling; after
+   * `localizeTutorialDocument` the plain fields hold the text for the UI locale and the `…En`
+   * twins are dropped.
+   */
+  screenPreview?: ScreenPreviewOverlay & { captionEn?: string };
+  theoryNote?: { title: string; body: string; titleEn?: string; bodyEn?: string };
+  demos?: Array<AudioDemoSpec & { labelEn?: string }>;
   verify?: VerificationRule;
 }
 

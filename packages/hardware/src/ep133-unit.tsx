@@ -12,6 +12,7 @@ import {
 } from "@ep133/core/device";
 import { motion } from "motion/react";
 import type * as React from "react";
+import { useRef } from "react";
 import { Ep133Screen, type Ep133ScreenHandle, type Ep133ScreenProps } from "./ep133-screen";
 import type { ControlActionIntent, ControlHighlight, HardwareControlId } from "./tutorial-types";
 
@@ -281,6 +282,63 @@ const SPRING_KEY = {
 
 const TAP_PRESS = { y: 1.1 };
 
+/**
+ * Hardware keys act on press, not on release, like the real unit.
+ *
+ * Keys marked `data-press="down"` keep their plain `onClick` handlers; on a
+ * primary-button pointerdown we dispatch the click right away (a synthetic
+ * `click()` has `detail === 0`) and swallow the native click that follows on
+ * release. Keyboard activation (Enter/Space → click with detail 0) is untouched.
+ */
+const PRESSED_FLAG = "pressFired";
+/** Set only while the synthetic click from a pointerdown is being dispatched. */
+const PRESS_SOURCE_FLAG = "pressSource";
+
+/** How a panel key press arrived: a held pointer, or a one-shot click (keyboard activation). */
+export type PanelPressSource = "pointer" | "click";
+
+function capturePointer(el: HTMLElement, pointerId: number): void {
+  // Releasing outside the key must still release it (pointerup goes to the captured key).
+  try {
+    el.setPointerCapture?.(pointerId);
+  } catch {
+    // jsdom / a pointer that is already gone — the release then arrives via pointercancel.
+  }
+}
+
+function pressTarget(target: EventTarget | null): HTMLElement | null {
+  if (!(target instanceof Element)) return null;
+  const el = target.closest<HTMLElement>('[data-press="down"]');
+  return el && !(el as HTMLButtonElement).disabled ? el : null;
+}
+
+function firePressOnPointerDown(ev: React.PointerEvent<HTMLElement>): void {
+  if (ev.button !== 0 || !ev.isPrimary) return;
+  const el = pressTarget(ev.target);
+  if (!el) return;
+  el.dataset[PRESSED_FLAG] = "1";
+  capturePointer(el, ev.pointerId);
+  el.dataset[PRESS_SOURCE_FLAG] = "pointer";
+  try {
+    el.click();
+  } finally {
+    delete el.dataset[PRESS_SOURCE_FLAG];
+  }
+}
+
+function pressSourceOf(ev: React.MouseEvent<HTMLElement> | undefined): PanelPressSource {
+  return ev?.currentTarget?.dataset?.[PRESS_SOURCE_FLAG] === "pointer" ? "pointer" : "click";
+}
+
+function swallowClickAfterPress(ev: React.MouseEvent<HTMLElement>): void {
+  const el = pressTarget(ev.target);
+  if (!el || el.dataset[PRESSED_FLAG] !== "1") return;
+  if (ev.detail === 0) return; // our own synthetic click — let it through
+  delete el.dataset[PRESSED_FLAG];
+  ev.stopPropagation();
+  ev.preventDefault();
+}
+
 const CAP_SHADOW =
   "shadow-[inset_0.1cqw_0.16cqw_0.14cqw_var(--ko-cap-shine),inset_-0.16cqw_-0.2cqw_0.3cqw_#1513122c,0_0.33cqw_var(--ko-cap-edge),0.33cqw_0.63cqw_0.62cqw_#24232357] active:shadow-[inset_0_0.15cqw_0.3cqw_#110e0d55,0_0.15cqw_#19171775]";
 
@@ -332,28 +390,41 @@ export interface Ep133HardwareUnitProps {
   onInspectControl?: (control: Ep133ControlKey | null) => void;
   onHighlightPad?: (pad: string | null) => void;
   onUnitMouseLeave?: () => void;
-  onSelectGroup: (group: GroupId) => void;
-  onPadPointerDown: (fullLabel: string) => void;
+  onSelectGroup: (group: GroupId, source?: PanelPressSource) => void;
+  /**
+   * A held panel key (function key, group, pad) was released by the pointer — pointerup,
+   * pointercancel or lost pointer capture. May fire more than once per press.
+   */
+  onControlRelease?: (controlId: HardwareControlId) => void;
+  /** Tooltip suffix after a knob's value (localized by the app). */
+  knobDragHint?: string;
+  /** What Knob X / Knob Y control in the current mode (aria + title). */
+  knobXLabel?: string;
+  knobYLabel?: string;
+  knobXValue?: string;
+  knobYValue?: string;
+  /** `ev` lets the host derive a velocity (modifier keys, pen pressure). */
+  onPadPointerDown: (fullLabel: string, ev?: React.PointerEvent<HTMLElement>) => void;
   onPadKeyboardClick?: (fullLabel: string) => void;
   onVolumePointerDown: (ev: React.PointerEvent<HTMLButtonElement>) => void;
   onKnobXPointerDown: (ev: React.PointerEvent<HTMLButtonElement>) => void;
   onKnobYPointerDown: (ev: React.PointerEvent<HTMLButtonElement>) => void;
   onFaderPointerDown: (ev: React.PointerEvent<HTMLDivElement>) => void;
   onFaderStep?: (delta: number) => void;
-  onSoundClick: () => void;
-  onMainClick: () => void;
-  onTempoClick: () => void;
-  onKeysClick: () => void;
-  onFaderTargetClick: () => void;
-  onShiftClick: () => void;
-  onSampleClick: () => void;
-  onTimingClick: () => void;
-  onFxClick: () => void;
-  onEraseClick: () => void;
-  onMinusClick: () => void;
-  onPlusClick: () => void;
-  onRecordClick: () => void;
-  onPlayClick: () => void;
+  onSoundClick: (source?: PanelPressSource) => void;
+  onMainClick: (source?: PanelPressSource) => void;
+  onTempoClick: (source?: PanelPressSource) => void;
+  onKeysClick: (source?: PanelPressSource) => void;
+  onFaderTargetClick: (source?: PanelPressSource) => void;
+  onShiftClick: (source?: PanelPressSource) => void;
+  onSampleClick: (source?: PanelPressSource) => void;
+  onTimingClick: (source?: PanelPressSource) => void;
+  onFxClick: (source?: PanelPressSource) => void;
+  onEraseClick: (source?: PanelPressSource) => void;
+  onMinusClick: (source?: PanelPressSource) => void;
+  onPlusClick: (source?: PanelPressSource) => void;
+  onRecordClick: (source?: PanelPressSource) => void;
+  onPlayClick: (source?: PanelPressSource) => void;
 }
 
 interface SteppedKnobProps {
@@ -428,7 +499,7 @@ interface DualKeyProps {
   tutorialHighlight?: ControlHighlight;
   reverseLookupActive?: boolean;
   gridStyle: React.CSSProperties;
-  onClick: () => void;
+  onClick: (ev?: React.MouseEvent<HTMLElement>) => void;
   onMouseEnter?: () => void;
   onFocus?: () => void;
 }
@@ -481,6 +552,7 @@ function DualKey({
       style={gridStyle}
       whileTap={TAP_PRESS}
       transition={SPRING_KEY}
+      data-press="down"
       onMouseEnter={onMouseEnter}
       onFocus={onFocus}
       onClick={onClick}
@@ -536,6 +608,12 @@ export function Ep133HardwareUnit({
   onSelectGroup,
   onPadPointerDown,
   onPadKeyboardClick,
+  onControlRelease,
+  knobDragHint = "(drag vertically)",
+  knobXLabel,
+  knobYLabel,
+  knobXValue,
+  knobYValue,
   onVolumePointerDown,
   onKnobXPointerDown,
   onKnobYPointerDown,
@@ -572,13 +650,36 @@ export function Ep133HardwareUnit({
     }
   }
   const getHighlight = (id: HardwareControlId) => highlightMap.get(id);
-  const wrapClick = (id: HardwareControlId, normalFn: () => void) => () => {
-    if (reverseLookupActive && onTutorialControlClick) {
-      onTutorialControlClick(id);
-      return;
+  const wrapClick =
+    (id: HardwareControlId, normalFn: (source: PanelPressSource) => void) =>
+    (ev?: React.MouseEvent<HTMLElement>) => {
+      if (reverseLookupActive && onTutorialControlClick) {
+        onTutorialControlClick(id);
+        return;
+      }
+      normalFn(pressSourceOf(ev));
+      onTutorialControlClick?.(id);
+    };
+  // A real browser follows pointerup on a captured key with lostpointercapture for the same
+  // pointer. Both used to count as a release, so the second one ended the sticky hold that the
+  // first had just started (jsdom never fires lostpointercapture, so only the packaged app broke).
+  // One press → one release: lostpointercapture only releases when pointerup / cancel did not.
+  const releasedPointersRef = useRef<Set<number>>(new Set());
+  const onPressCapture = (ev: React.PointerEvent<HTMLElement>) => {
+    releasedPointersRef.current.delete(ev.pointerId);
+    firePressOnPointerDown(ev);
+  };
+  const releaseFromEvent = (ev: React.PointerEvent<HTMLElement>) => {
+    const released = releasedPointersRef.current;
+    if (ev.type === "lostpointercapture") {
+      if (released.delete(ev.pointerId)) return;
+    } else {
+      released.add(ev.pointerId);
     }
-    normalFn();
-    onTutorialControlClick?.(id);
+    if (!onControlRelease || !(ev.target instanceof Element)) return;
+    const el = ev.target.closest<HTMLElement>("[data-control-id]");
+    const id = el?.dataset.controlId as HardwareControlId | undefined;
+    if (id) onControlRelease(id);
   };
   const wrapPointerDown =
     <T extends HTMLElement>(id: HardwareControlId, normalFn: (ev: React.PointerEvent<T>) => void) =>
@@ -598,8 +699,14 @@ export function Ep133HardwareUnit({
   return (
     <section
       aria-label="Teenage Engineering EP-133 K.O. II interactive unit"
+      data-ep133-unit=""
       onMouseLeave={onUnitMouseLeave}
-      className="relative mx-auto aspect-[176/240] w-full max-w-[440px] select-none overflow-visible rounded-[2px] border border-[#868781] bg-[#d1d3d4] p-0 font-['Helvetica_Neue',Helvetica,Arial,sans-serif] shadow-[0_1px_1px_#292c2e36,0_2px_0_#a0a19b,0_9px_16px_-10px_#1a1c1db0] [container-type:inline-size]"
+      onPointerDownCapture={onPressCapture}
+      onClickCapture={swallowClickAfterPress}
+      onPointerUp={releaseFromEvent}
+      onPointerCancel={releaseFromEvent}
+      onLostPointerCapture={releaseFromEvent}
+      className="relative mx-auto aspect-[176/240] w-full max-w-[var(--ep133-unit-max-w,440px)] select-none overflow-visible rounded-[2px] border border-[#868781] bg-[#d1d3d4] p-0 font-['Helvetica_Neue',Helvetica,Arial,sans-serif] shadow-[0_1px_1px_#292c2e36,0_2px_0_#a0a19b,0_9px_16px_-10px_#1a1c1db0] [container-type:inline-size]"
     >
       {/* Top I/O port edge matching orthographic EP-133 rear rim */}
       <div
@@ -740,6 +847,7 @@ export function Ep133HardwareUnit({
           tutorialHighlight={getHighlight("SOUND")}
           reverseLookupActive={reverseLookupActive}
           gridStyle={{ gridColumn: 2, gridRow: 1 }}
+          data-press="down"
           onClick={wrapClick("SOUND", onSoundClick)}
           {...inspect("sound")}
         />
@@ -756,6 +864,7 @@ export function Ep133HardwareUnit({
           tutorialHighlight={getHighlight("MAIN")}
           reverseLookupActive={reverseLookupActive}
           gridStyle={{ gridColumn: 3, gridRow: 1 }}
+          data-press="down"
           onClick={wrapClick("MAIN", onMainClick)}
           {...inspect("main")}
         />
@@ -767,13 +876,13 @@ export function Ep133HardwareUnit({
           botTone="grey"
           botActive={loop}
           shiftLatched={shiftLatched}
-          ariaLabel="Toggle pattern loop"
-          ariaPressed={loop}
-          title={controlTitles?.tempo ?? "Tempo / Toggle Loop"}
+          ariaLabel="Tempo / Loop"
+          title={controlTitles?.tempo ?? "TEMPO · SHIFT + TEMPO = LOOP"}
           controlId="TEMPO"
           tutorialHighlight={getHighlight("TEMPO")}
           reverseLookupActive={reverseLookupActive}
           gridStyle={{ gridColumn: 4, gridRow: 1 }}
+          data-press="down"
           onClick={wrapClick("TEMPO", onTempoClick)}
           {...inspect("tempo")}
         />
@@ -785,8 +894,8 @@ export function Ep133HardwareUnit({
           <SteppedKnob
             variant="orange"
             turnDeg={xTurn}
-            ariaLabel="Knob X: BPM"
-            title={`BPM ${Math.round(bpm)} (drag vertically)`}
+            ariaLabel={`Knob X: ${knobXLabel ?? "BPM"}`}
+            title={`${knobXLabel ?? "BPM"} ${knobXValue ?? Math.round(bpm)} ${knobDragHint}`}
             controlId="KNOB_X"
             tutorialHighlight={getHighlight("KNOB_X")}
             reverseLookupActive={reverseLookupActive}
@@ -805,8 +914,8 @@ export function Ep133HardwareUnit({
           <SteppedKnob
             variant="dark"
             turnDeg={yTurn}
-            ariaLabel="Knob Y: Swing"
-            title={`Swing ${swing}% (drag vertically)`}
+            ariaLabel={`Knob Y: ${knobYLabel ?? "Swing"}`}
+            title={`${knobYLabel ?? "Swing"} ${knobYValue ?? `${swing}%`} ${knobDragHint}`}
             controlId="KNOB_Y"
             tutorialHighlight={getHighlight("KNOB_Y")}
             reverseLookupActive={reverseLookupActive}
@@ -886,7 +995,8 @@ export function Ep133HardwareUnit({
                     style={{ gridColumn: 2, gridRow: keyRow }}
                     whileTap={TAP_PRESS}
                     transition={SPRING_KEY}
-                    onClick={wrapClick(groupCtrlId, () => onSelectGroup(rowGroup))}
+                    data-press="down"
+                    onClick={wrapClick(groupCtrlId, (source) => onSelectGroup(rowGroup, source))}
                     {...inspect("group")}
                     className={`relative flex h-[9.09cqw] w-[9.09cqw] cursor-pointer flex-col items-start justify-between rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-[1.1cqw_1.08cqw_0.9cqw] text-[#f8f7f4] [--ko-cap-rim:#687177] [--ko-cap-shine:#fffc] [--ko-cap-top:#aeb6b9] [--ko-cap-bottom:#969fa4] [--ko-cap-edge:#6f797e] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls} ${
                       group === rowGroup
@@ -954,11 +1064,13 @@ export function Ep133HardwareUnit({
                     onFocus={() => onInspectControl?.("pad")}
                     onPointerDown={(ev) => {
                       ev.preventDefault();
+                      if (ev.currentTarget instanceof HTMLElement)
+                        capturePointer(ev.currentTarget, ev.pointerId);
                       if (reverseLookupActive && onTutorialControlClick) {
                         onTutorialControlClick(padCtrlId);
                         return;
                       }
-                      onPadPointerDown(fullLabel);
+                      onPadPointerDown(fullLabel, ev);
                       onTutorialControlClick?.(padCtrlId);
                     }}
                     onClick={(ev) => {
@@ -977,7 +1089,7 @@ export function Ep133HardwareUnit({
                         : isDeviceSelected
                           ? "device-selected outline-[0.28cqw] outline-[#5eacd1] -outline-offset-[0.32cqw]"
                           : ""
-                    } [&.lit]:text-[#fff5ea] [&.lit]:outline-[0.36cqw] [&.lit]:outline-[#ff874c] [&.lit]:-outline-offset-[0.39cqw] [&.lit]:[--ko-cap-top:color-mix(in_srgb,#f15a22_calc(var(--level,0)*64%),#3b3737)] [&.lit]:[--ko-cap-bottom:color-mix(in_srgb,#aa3e18_calc(var(--level,0)*61%),#252124)] [&.pressed]:text-[#fff5ea] [&.pressed]:outline-[0.36cqw] [&.pressed]:outline-[#81d4f9] [&.pressed]:-outline-offset-[0.39cqw] [&.pressed]:[--ko-cap-top:#41657a] [&.pressed]:[--ko-cap-bottom:#304b5e]`}
+                    } [&.lit]:text-[#fff5ea] [&.lit]:outline-[0.36cqw] [&.lit]:outline-[#ff874c] [&.lit]:-outline-offset-[0.39cqw] [&.lit]:[--ko-cap-top:color-mix(in_srgb,#f15a22_calc(var(--level,0)*64%),#3b3737)] [&.lit]:[--ko-cap-bottom:color-mix(in_srgb,#aa3e18_calc(var(--level,0)*61%),#252124)] [&.pressed]:text-[#fff5ea] [&.pressed]:outline-[0.36cqw] [&.pressed]:outline-[#81d4f9] [&.pressed]:-outline-offset-[0.39cqw] [&.pressed]:[--ko-cap-top:#41657a] [&.pressed]:[--ko-cap-bottom:#304b5e] [&.kbd-down]:top-[0.35cqw] [&.kbd-down]:shadow-[inset_0_0.15cqw_0.3cqw_#110e0d55,0_0.15cqw_#19171775]`}
                   >
                     <CoachRingOverlay
                       highlight={padHl}
@@ -1026,6 +1138,7 @@ export function Ep133HardwareUnit({
           style={{ gridColumn: 1, gridRow: 3 }}
           whileTap={TAP_PRESS}
           transition={SPRING_KEY}
+          data-press="down"
           onClick={wrapClick("KEYS", onKeysClick)}
           {...inspect("keys")}
           className={`relative grid h-[4.45cqw] w-[9.09cqw] cursor-pointer place-items-center self-start rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-0 text-[1.5cqw] leading-none font-medium tracking-[0.01em] text-[#f0efe9] [--ko-cap-rim:#191718] [--ko-cap-shine:#fff3] [--ko-cap-top:#393636] [--ko-cap-bottom:#242123] [--ko-cap-edge:#171516] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls} ${
@@ -1046,6 +1159,7 @@ export function Ep133HardwareUnit({
           style={{ gridColumn: 1, gridRow: 5 }}
           whileTap={TAP_PRESS}
           transition={SPRING_KEY}
+          data-press="down"
           onClick={wrapClick("FADER", onFaderTargetClick)}
           {...inspect("fader")}
           className={`relative z-10 -mt-[4.545cqw] grid h-[4.45cqw] w-[9.09cqw] cursor-pointer place-items-center self-start rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-0 text-[1.5cqw] leading-none font-medium tracking-[0.01em] text-[#f0efe9] [--ko-cap-rim:#191718] [--ko-cap-shine:#fff3] [--ko-cap-top:#393636] [--ko-cap-bottom:#242123] [--ko-cap-edge:#171516] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls}`}
@@ -1106,6 +1220,7 @@ export function Ep133HardwareUnit({
           style={{ gridColumn: 1, gridRow: 9 }}
           whileTap={TAP_PRESS}
           transition={SPRING_KEY}
+          data-press="down"
           onClick={wrapClick("SHIFT", onShiftClick)}
           {...inspect("shift")}
           className={`relative grid h-[4.45cqw] w-[9.09cqw] cursor-pointer place-items-center self-end rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-0 text-[1.5cqw] leading-none font-medium tracking-[0.01em] [--ko-cap-rim:#687177] [--ko-cap-shine:#fffc] [--ko-cap-top:#aeb6b9] [--ko-cap-bottom:#969fa4] [--ko-cap-edge:#6f797e] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls} ${
@@ -1132,6 +1247,7 @@ export function Ep133HardwareUnit({
           tutorialHighlight={getHighlight("SAMPLE")}
           reverseLookupActive={reverseLookupActive}
           gridStyle={{ gridColumn: 6, gridRow: 3 }}
+          data-press="down"
           onClick={wrapClick("SAMPLE", onSampleClick)}
           {...inspect("sample")}
         />
@@ -1148,6 +1264,7 @@ export function Ep133HardwareUnit({
           tutorialHighlight={getHighlight("TIMING")}
           reverseLookupActive={reverseLookupActive}
           gridStyle={{ gridColumn: 7, gridRow: 3 }}
+          data-press="down"
           onClick={wrapClick("TIMING", onTimingClick)}
           {...inspect("timing")}
         />
@@ -1164,6 +1281,7 @@ export function Ep133HardwareUnit({
           tutorialHighlight={getHighlight("FX")}
           reverseLookupActive={reverseLookupActive}
           gridStyle={{ gridColumn: 6, gridRow: 5 }}
+          data-press="down"
           onClick={wrapClick("FX", onFxClick)}
           {...inspect("fx")}
         />
@@ -1180,6 +1298,7 @@ export function Ep133HardwareUnit({
           tutorialHighlight={getHighlight("ERASE")}
           reverseLookupActive={reverseLookupActive}
           gridStyle={{ gridColumn: 7, gridRow: 5 }}
+          data-press="down"
           onClick={wrapClick("ERASE", onEraseClick)}
           {...inspect("erase")}
         />
@@ -1188,11 +1307,12 @@ export function Ep133HardwareUnit({
           type="button"
           data-control-id="MINUS"
           data-tutorial-intent={getHighlight("MINUS")?.intent}
-          aria-label="Tempo minus 1"
-          title="Tempo −1"
+          aria-label="Minus"
+          title={controlTitles?.minus ?? "− (meaning depends on the mode)"}
           style={{ gridColumn: 6, gridRow: 7 }}
           whileTap={TAP_PRESS}
           transition={SPRING_KEY}
+          data-press="down"
           onClick={wrapClick("MINUS", onMinusClick)}
           {...inspect("minus")}
           className={`relative grid h-[9.09cqw] w-[9.09cqw] cursor-pointer place-items-center rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-0 text-[4.05cqw] leading-none font-light text-[#363533] [--ko-cap-rim:#898a83] [--ko-cap-shine:#ffffffe6] [--ko-cap-top:#f3f1eb] [--ko-cap-bottom:#dddcd6] [--ko-cap-edge:#8a8c85] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls}`}
@@ -1206,11 +1326,12 @@ export function Ep133HardwareUnit({
           type="button"
           data-control-id="PLUS"
           data-tutorial-intent={getHighlight("PLUS")?.intent}
-          aria-label="Tempo plus 1"
-          title="Tempo +1"
+          aria-label="Plus"
+          title={controlTitles?.plus ?? "+ (meaning depends on the mode)"}
           style={{ gridColumn: 7, gridRow: 7 }}
           whileTap={TAP_PRESS}
           transition={SPRING_KEY}
+          data-press="down"
           onClick={wrapClick("PLUS", onPlusClick)}
           {...inspect("plus")}
           className={`relative grid h-[9.09cqw] w-[9.09cqw] cursor-pointer place-items-center rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-0 text-[4.05cqw] leading-none font-light text-[#363533] [--ko-cap-rim:#898a83] [--ko-cap-shine:#ffffffe6] [--ko-cap-top:#f3f1eb] [--ko-cap-bottom:#dddcd6] [--ko-cap-edge:#8a8c85] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls}`}
@@ -1244,6 +1365,7 @@ export function Ep133HardwareUnit({
           style={{ gridColumn: 6, gridRow: 9 }}
           whileTap={TAP_PRESS}
           transition={SPRING_KEY}
+          data-press="down"
           onClick={wrapClick("RECORD", onRecordClick)}
           {...inspect("record")}
           className={`relative flex h-[9.09cqw] w-[9.09cqw] cursor-pointer items-start justify-start rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-[1.16cqw_1.12cqw] text-[1.6cqw] leading-none font-medium tracking-[0.012em] text-[#fff6f2] [--ko-cap-rim:#b74920] [--ko-cap-shine:#ffd7afcc] [--ko-cap-top:#fb6b36] [--ko-cap-bottom:#ee5522] [--ko-cap-edge:#a33816] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls} ${
@@ -1264,6 +1386,7 @@ export function Ep133HardwareUnit({
           style={{ gridColumn: 7, gridRow: 9 }}
           whileTap={TAP_PRESS}
           transition={SPRING_KEY}
+          data-press="down"
           onClick={wrapClick("PLAY", onPlayClick)}
           {...inspect("play")}
           className={`relative flex h-[9.09cqw] w-[9.09cqw] cursor-pointer items-start justify-start rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-[1.16cqw_1.12cqw] text-[1.6cqw] leading-none font-medium tracking-[0.012em] text-[#f4f4f1] [--ko-cap-rim:#59676c] [--ko-cap-shine:#e5e8e8bb] [--ko-cap-top:#98a5ac] [--ko-cap-bottom:#7e8c93] [--ko-cap-edge:#59666a] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls} ${

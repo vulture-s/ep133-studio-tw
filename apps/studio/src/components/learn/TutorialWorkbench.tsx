@@ -18,6 +18,8 @@ import { getChapterOverlay } from "@/domain/learn/chapter-overlays";
 import { compileTutorialDocument } from "@/domain/learn/compiler";
 import { fetchGuideCatalog, fetchGuideMarkdown } from "@/domain/learn/guide-client";
 import type { GuideCatalogEntry } from "@/domain/learn/types";
+import { guideEntryTitle, localizeTutorialDocument } from "@/i18n/learn-titles";
+import { toZhTW } from "@/i18n/zh-tw-text";
 import { useI18n } from "@/stores/i18n-store";
 import { type LearnDocLang, useLearnStore } from "@/stores/learn-store";
 
@@ -25,13 +27,11 @@ type TutorialSourceMode = "official-local" | "built-in";
 
 const QUICK_START_IDS = ["7.1", "7.2", "4", "3"] as const;
 
-function entryDisplayTitle(entry: GuideCatalogEntry, lang: "zh-CN" | "en"): string {
-  return lang === "zh-CN" ? entry.zhTitle || entry.title : entry.title;
-}
-
 export function TutorialWorkbench() {
-  const { messages } = useI18n();
+  const { locale, messages } = useI18n();
   const ml = messages.learn;
+  const entryDisplayTitle = (entry: GuideCatalogEntry, lang: LearnDocLang) =>
+    guideEntryTitle(entry, lang, locale);
 
   const selectedId = useLearnStore((s) => s.selectedId);
   const docLang = useLearnStore((s) => s.docLang);
@@ -171,6 +171,11 @@ export function TutorialWorkbench() {
     );
   }, [markdown, activeEntry, activeChildren, activeDocPath]);
 
+  const displayDoc = useMemo(
+    () => (compiledDoc ? localizeTutorialDocument(compiledDoc, docLang, locale) : null),
+    [compiledDoc, docLang, locale],
+  );
+
   const quickStartEntries = useMemo(
     () =>
       QUICK_START_IDS.map((id) => catalog.find((e) => e.id === id)).filter(
@@ -191,7 +196,8 @@ export function TutorialWorkbench() {
     const matchesQuery = (e: GuideCatalogEntry) =>
       e.id.toLowerCase().includes(q) ||
       e.title.toLowerCase().includes(q) ||
-      (e.zhTitle?.toLowerCase().includes(q) ?? false);
+      (e.zhTitle?.toLowerCase().includes(q) ?? false) ||
+      (e.zhTitle ? toZhTW(e.zhTitle).toLowerCase().includes(q) : false);
 
     return topLevel
       .map((parent) => {
@@ -381,7 +387,7 @@ export function TutorialWorkbench() {
           ) : compiledDoc ? (
             <TutorialArchetypeRenderer
               key={compiledDoc.id}
-              doc={compiledDoc}
+              doc={displayDoc ?? compiledDoc}
               docLang={docLang}
               onSelectChapter={selectEntry}
               onNavigateDoc={handleNavigateDoc}

@@ -134,7 +134,7 @@ describe("M6 i18n & beginner/pro mode", () => {
     const enPaths = collectKeyPaths(enMessages).sort();
     const zhPaths = collectKeyPaths(zhCNMessages).sort();
     expect(zhPaths).toEqual(enPaths);
-    expect(LOCALE_OPTIONS.map((opt) => opt.id)).toEqual(["zh-CN", "en"]);
+    expect(LOCALE_OPTIONS.map((opt) => opt.id)).toEqual(["zh-TW", "zh-CN", "en"]);
     expect(MESSAGES_BY_LOCALE["zh-CN"]).toBe(zhCNMessages);
     expect(MESSAGES_BY_LOCALE.en).toBe(enMessages);
 
