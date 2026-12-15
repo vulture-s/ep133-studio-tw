@@ -16,7 +16,12 @@ Teenage Engineering EP-133 K.O. II 的繁體中文工作台：1:1 的機器面�
 
 這個版本 fork 自 [Loosand/EP133-studio](https://github.com/Loosand/EP133-studio)。上游的功能（譜面記法、46.875 kHz 聲音設計、Remote MCP、USB SysEx）都保留，見 [英文說明](README.en.md)。
 
-## 下載
+## 線上版
+
+不用安裝，用 Chrome 或 Edge 打開：**<https://vulture-s.github.io/ep133-studio-tw/>**
+（Web MIDI 只有 Chromium 系瀏覽器支援；接 EP-133 用 USB 線。）
+
+## 下載桌面版
 
 到 [Releases](https://github.com/vulture-s/ep133-studio-tw/releases) 下載：
 
