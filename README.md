@@ -1,109 +1,63 @@
 <p align="center">
-  <a href="https://ep133.app">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/logo-dark.svg" />
-      <source media="(prefers-color-scheme: light)" srcset="./docs/assets/logo.svg" />
-      <img alt="EP-133 Studio" src="./docs/assets/logo.svg" width="260" />
-    </picture>
-  </a>
+  <img alt="EP-133 Studio" src="./docs/assets/logo.svg" width="260" />
 </p>
 <p align="center">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-231f20?style=flat-square" /></a>
-  <a href="https://ep133.app"><img alt="Online Preview" src="https://img.shields.io/badge/preview-ep133.app-f15a22?style=flat-square" /></a>
+  <a href="https://github.com/vulture-s/ep133-studio-tw/releases"><img alt="下載" src="https://img.shields.io/github/v/release/vulture-s/ep133-studio-tw?style=flat-square&label=%E4%B8%8B%E8%BC%89" /></a>
+  <a href="README.en.md"><img alt="English" src="https://img.shields.io/badge/docs-English-5394b5?style=flat-square" /></a>
   <a href="README.zh-CN.md"><img alt="简体中文" src="https://img.shields.io/badge/docs-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-5394b5?style=flat-square" /></a>
 </p>
 
-# EP-133 Studio
+# EP-133 Studio TW
 
-An open-source, browser-first 1:1 workbench, 46.875 kHz sound designer, and Remote MCP companion for your Teenage Engineering EP-133 K.O. II.
+Teenage Engineering EP-133 K.O. II 的繁體中文工作台：1:1 的機器面板與教學模式、瀏覽器裡的聲音設計、讀機器上的 project，以及 Windows／Mac 桌面版。
 
-Run directly in Chrome at **[ep133.app/studio](https://ep133.app/studio)** (zero install, 222 built-in CC0/MIT samples, Web MIDI + OPFS backup), or connect **Codex**, **Claude Code**, **Cursor**, **Antigravity**, or **Windsurf** via Cloudflare Remote MCP (`apps/mcp-relay`) so AI Agents compose beats in [step notation](docs/en/NOTATION.md), edit [layered instruments](docs/en/SOUND_DESIGN.md), and drive your live Studio & USB hardware in real time.
+> 非官方工具，跟 teenage engineering 無關、也未經其背書。EP-133 與 K.O. II 是 teenage engineering 的商標。
 
-See [DEVICE.md](docs/en/DEVICE.md) for USB-C MIDI / SysEx setup details and [WEB_FIRST_ARCHITECTURE.md](docs/architecture/WEB_FIRST_ARCHITECTURE.md) for the pure-browser + Remote MCP architecture.
+這個版本 fork 自 [Loosand/EP133-studio](https://github.com/Loosand/EP133-studio)。上游的功能（譜面記法、46.875 kHz 聲音設計、Remote MCP、USB SysEx）都保留，見 [英文說明](README.en.md)。
 
-<p align="center">
-  <img src="./screenshots/en/overview.png" alt="EP-133 Studio Beat Workbench: 1:1 EP-133 unit and multi-track Step Grid" width="920">
-</p>
+## 下載
 
-## Getting started (Zero Install)
+到 [Releases](https://github.com/vulture-s/ep133-studio-tw/releases) 下載：
 
-1. **Open the Studio in Chrome**: visit [ep133.app/studio](https://ep133.app/studio). Play right away with the 222 built-in CC0/MIT samples, or plug in your EP-133 K.O. II via USB-C and grant Web MIDI SysEx access.
-2. **Enable Remote MCP**: click **MCP** in the topbar, click **Connect Relay**, and copy your unique Remote MCP endpoint URL (`https://mcp.ep133.app/mcp/<TOKEN>`). Keep the Studio tab open while your Agent works.
-3. **Register in your AI client**:
+- **Windows（x64）**：解壓後執行 `EP-133 Studio TW.exe`。出現 SmartScreen 時按「其他資訊」→「仍要執行」。
+- **macOS（Apple Silicon）**：這版沒有 Apple 開發者簽章，第一次請在 App 上按右鍵 →「打開」。
 
-   - **Codex CLI**:
-     ```bash
-     codex mcp add ep133-studio --url "https://mcp.ep133.app/mcp/<YOUR_SESSION_TOKEN>"
-     ```
-   - **Claude Code**:
-     ```bash
-     claude mcp add --transport http ep133-studio "https://mcp.ep133.app/mcp/<YOUR_SESSION_TOKEN>"
-     ```
-   - **Cursor / Antigravity / Windsurf (`mcpServers` JSON)**:
-     ```json
-     {
-       "mcpServers": {
-         "ep133-studio": {
-           "type": "http",
-           "url": "https://mcp.ep133.app/mcp/<YOUR_SESSION_TOKEN>"
-         }
-       }
-     }
-     ```
+執行時請關掉 EP Sample Tool。
 
-## Workbench
+## 這個版本加了什麼
 
-EP-133 Studio mirrors your physical unit—software hits flash orange (`#f15a22`), physical pad taps flash blue (`#5394b5`), and you can toggle **Guide Mode** (`EN / 简体中文`) for 5 playable lessons and the Super Segment screen atlas, or **Pro Mode** for a zero-clutter bench (see the [workbench guide](docs/en/GUIDE.md)).
+**繁體中文**
+- 整個介面有台灣用語的繁體中文，系統語言是繁中時自動切換；也能切英文、簡中。
+- 教學內容對照 TE 官方手冊修正（取樣、推桿、pattern 長度、節拍器等）。
 
-<p align="center">
-  <img src="./screenshots/en/guide-atlas.png" alt="Interactive Beginner Lessons and Super Segment Screen Atlas" width="920">
-</p>
+**1:1 機器面板**
+- 面板照實機的按鍵邏輯運作：SHIFT、RECORD、ERASE、FX、KEYS、SOUND、SYSTEM 等模式和組合鍵。
+- 教學模式：一步一步亮出下一個要按的鍵，並檢查你的按法對不對。
+- 瀏覽器裡的推桿混音、六種送出效果加 12 種 punch-in 效果、取樣（麥克風／resample）、KEYS 音階與琶音、外接 MIDI 鍵盤。
+- 面板模擬的部分以「近似」標示，跟實機行為不完全一樣的地方不會假裝一樣。
 
-<p align="center">
-  <img src="./screenshots/en/sounds.png" alt="Pad Map, 46.875 kHz Sound Designer, Vary x6, and Morph" width="920">
-</p>
+**讀機器上的 project（唯讀）**
+- 解析 EP-133 的 project 與 `.pak`／`.ppak` 備份：看 pad、pattern、scene、設定。
+- 每個群組匯出一軌 MIDI，或模擬算出各 pad 的分軌。
+- 部分還原的計畫與預演（dry-run），不會寫入機器。
 
-<p align="center">
-  <img src="./screenshots/en/song.png" alt="Multi-Lane Song Timeline and MIDI / MusicXML Export" width="920">
-</p>
+**桌面版與操作**
+- Electron 桌面版（Windows／Mac），支援 Web MIDI。
+- 電腦鍵盤對應 pad／群組／面板鍵，可自訂；數字鍵盤照實體位置排。
+- 淺色／深色主題、90–160% 縮放、可調寬的面板欄、演出模式。
 
-## Notation
-
-Patterns use compact step text—one character per 16th note, bar boundaries marked with `|`, and line/column diagnostics returned straight to your Agent (see [NOTATION.md](docs/en/NOTATION.md)):
-
-```text
-@bpm 93
-@swing 68
-
-kick:  X.......|..o.X...|X.......|....x...
-snare: ....X...|....X..o|....X...|....X...
-hat:   x.x.x.x.|x.x.x.x.|x.x.x.x.|x.x.x.xX
-```
-
-## Architecture
-
-| Component | Purpose |
-|-----------|---------|
-| **[apps/studio](apps/studio)** | Pure-browser React 19 + TypeScript + Tailwind v4 hardware workbench (`koii-wasm`, 222 CC0/MIT samples, Web MIDI, Remote MCP bridge) |
-| **[apps/mcp-relay](apps/mcp-relay)** | Cloudflare Workers + Durable Objects Streamable HTTP Remote MCP relay forwarding Agent tool calls over WebSocket to Studio |
-| **[apps/site](apps/site)** | Next.js project homepage hosting the unified `/studio` production build ([ep133.app](https://ep133.app)) |
-| **[packages](packages)** | Shared frontend workspace packages (`core`, `hardware`, `ui`) |
-| **[crates](crates)** | Rust core crates: notation and sequencer, 46.875 kHz DSP and sample editing, Sans-IO USB SysEx protocol/WAV, and WASM bindings |
-
-## Development
+## 開發
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm typecheck
-pnpm lint:studio
-pnpm test:mcp-relay
-pnpm test:studio
-pnpm --filter @ep133/site build
+pnpm build:studio          # 編 Rust → wasm 與 Studio
+cd desktop && npm run dist # 打包桌面版
 cargo test --workspace --locked
+pnpm test:studio
 ```
 
-## License
+## 授權
 
-Free, open-source, educational project under the [MIT License](LICENSE). Evolved from [benjaminr/mcp-koii](https://github.com/benjaminr/mcp-koii), with USB SysEx protocol credits to [kmorrill/ep-series-sysex](https://github.com/kmorrill/ep-series-sysex) (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
-
-Not affiliated with or endorsed by Teenage Engineering AB. Mandatory full-device backups are enforced before custom SysEx writes; close EP Sample Tool while running EP-133 Studio.
+MIT，見 [LICENSE](LICENSE)。原作者與第三方授權見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)：
+[benjaminr/mcp-koii](https://github.com/benjaminr/mcp-koii)、[Loosand/EP133-studio](https://github.com/Loosand/EP133-studio)、[kmorrill/ep-series-sysex](https://github.com/kmorrill/ep-series-sysex)、Virtuosity Drums／VCSL／Karoryfer（CC0 取樣）。

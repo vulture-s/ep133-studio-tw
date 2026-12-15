@@ -10,7 +10,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-231f20?style=flat-square" /></a>
   <a href="https://ep133.app"><img alt="Online Preview" src="https://img.shields.io/badge/preview-ep133.app-f15a22?style=flat-square" /></a>
-  <a href="README.md"><img alt="English" src="https://img.shields.io/badge/docs-English-5394b5?style=flat-square" /></a>
+  <a href="README.en.md"><img alt="English" src="https://img.shields.io/badge/docs-English-5394b5?style=flat-square" /></a>
 </p>
 
 # EP-133 Studio
