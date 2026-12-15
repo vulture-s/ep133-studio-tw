@@ -740,6 +740,33 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
     return run;
   }
 
+  let pendingMidiRequest: Promise<MIDIAccess> | null = null;
+
+  async function midiPermissionGranted(): Promise<boolean | null> {
+    try {
+      const status = await navigator.permissions?.query({ name: "midi" as PermissionName });
+      return status ? status.state === "granted" : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+    return new Promise((resolve) => {
+      const timer = window.setTimeout(() => resolve(null), ms);
+      promise.then(
+        (value) => {
+          window.clearTimeout(timer);
+          resolve(value);
+        },
+        () => {
+          window.clearTimeout(timer);
+          resolve(null);
+        },
+      );
+    });
+  }
+
   async function refreshMidiPorts(): Promise<string[]> {
     if (typeof navigator === "undefined" || !navigator.requestMIDIAccess) {
       discoveredPorts = [];
@@ -747,7 +774,32 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
     }
     try {
       if (!midiAccess) {
-        midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+        // Never block the first load on the MIDI permission prompt: an unanswered prompt left
+        // the whole Studio on "Loading studio state…". Ask only once permission is granted;
+        // connecting the EP-133 (a user gesture) asks for it explicitly.
+        const granted = await midiPermissionGranted();
+        if (granted === false) {
+          discoveredPorts = [];
+          return discoveredPorts;
+        }
+        if (!pendingMidiRequest) {
+          pendingMidiRequest = navigator.requestMIDIAccess({ sysex: false }).then(
+            (access) => {
+              midiAccess ??= access;
+              return access;
+            },
+            (error: unknown) => {
+              pendingMidiRequest = null;
+              throw error;
+            },
+          );
+        }
+        const access = await withTimeout(pendingMidiRequest, 1500);
+        if (!access) {
+          discoveredPorts = [];
+          return discoveredPorts;
+        }
+        midiAccess = access;
       }
       discoveredPorts = [...midiAccess.outputs.values()]
         .filter((port) => port.state === "connected" && Boolean(port.name))

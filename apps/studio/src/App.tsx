@@ -13,6 +13,7 @@ import { LearnHardwareUnit } from "@/components/learn/LearnHardwareUnit";
 import { TutorialWorkbench } from "@/components/learn/TutorialWorkbench";
 import { GuideDrawer } from "@/components/shell/GuideDrawer";
 import { LogDrawer } from "@/components/shell/LogDrawer";
+import { MobileNotices } from "@/components/shell/MobileNotices";
 import { RemoteMcpDrawer } from "@/components/shell/RemoteMcpDrawer";
 import { SampleBankDrawer } from "@/components/shell/SampleBankDrawer";
 import { Sidebar } from "@/components/shell/Sidebar";
@@ -144,6 +145,7 @@ export function App() {
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <Topbar onOpenMobileNav={() => setMobileNavOpen(true)} />
+          <MobileNotices />
 
           <div className="flex min-h-0 flex-1 overflow-hidden">
             <main className="flex min-h-0 min-w-0 flex-1 flex-col">

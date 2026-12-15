@@ -35,7 +35,10 @@ function readInitialView(): ViewId {
 function readInitialBrowserSound(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    return window.localStorage.getItem(`${STORAGE_PREFIX}browserSound`) === "1";
+    // Default on: main.tsx writes the "1" default, but this store is evaluated (via the App
+    // import) before that line runs, so a first visit read null and started silent.
+    const stored = window.localStorage.getItem(`${STORAGE_PREFIX}browserSound`);
+    return stored === null || stored === "1";
   } catch {
     return false;
   }
