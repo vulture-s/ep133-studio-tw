@@ -213,6 +213,12 @@ export function pointerVelocity(ev?: {
   return NORMAL_VELOCITY;
 }
 
+function knobLevel(binding: KnobBinding | null): number | null {
+  if (!binding) return null;
+  const span = binding.max - binding.min || 1;
+  return (binding.value - binding.min) / span;
+}
+
 function knobTurn(binding: KnobBinding): number {
   const span = binding.max - binding.min || 1;
   return ((binding.value - binding.min) / span) * 270 - 135;
@@ -1562,6 +1568,8 @@ export function Ep133Unit({
           faderActive: draggingCtrl === "fader",
           dialXActive: draggingCtrl === "x",
           dialYActive: draggingCtrl === "y",
+          dialXLevel: draggingCtrl === "x" ? knobLevel(xBinding) : null,
+          dialYLevel: draggingCtrl === "y" ? knobLevel(yBinding) : null,
           keysActive: keysMode,
           recordActive: recordArmed,
           fxActive,

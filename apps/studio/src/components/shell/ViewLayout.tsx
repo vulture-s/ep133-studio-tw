@@ -232,6 +232,14 @@ export function ViewLayout({ view, renderModule }: ViewLayoutProps) {
         data-slot="performance-toggle"
         onClick={() => {
           refocusPerformanceButton.current = true;
+          // Max size: also take the whole screen where the browser allows it (desktop, Android,
+          // iPad). iPhone Safari has no element fullscreen; the fixed overlay still fills the page.
+          const root = document.documentElement;
+          if (!performance && root.requestFullscreen && !document.fullscreenElement) {
+            root.requestFullscreen().catch(() => {});
+          } else if (performance && document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+          }
           togglePerformanceMode();
         }}
         className="inline-flex size-5 items-center justify-center rounded-xs text-te-muted hover:bg-paper-3 hover:text-te-ink aria-pressed:text-te-orange"
@@ -249,7 +257,7 @@ export function ViewLayout({ view, renderModule }: ViewLayoutProps) {
         <div
           data-view={view}
           data-performance-mode="true"
-          className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-3 ${PERFORMANCE_HIDE_CLS}`}
+          className={`fixed inset-0 z-40 flex min-h-0 min-w-0 flex-col overflow-hidden bg-paper p-1 pt-[max(0.25rem,env(safe-area-inset-top))] pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:p-2 ${PERFORMANCE_HIDE_CLS}`}
         >
           {renderCard("ep-unit", {
             unconstrained: true,

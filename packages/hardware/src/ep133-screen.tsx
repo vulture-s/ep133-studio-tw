@@ -25,6 +25,9 @@ export interface Ep133ScreenProps {
   faderActive: boolean;
   dialXActive: boolean;
   dialYActive: boolean;
+  /** 0–1 value of the knob being turned: the X/Y ring lights one quadrant per 25 %. */
+  dialXLevel?: number | null;
+  dialYLevel?: number | null;
   keysActive?: boolean;
   recordActive?: boolean;
   fxActive?: boolean;
@@ -77,6 +80,26 @@ const SEG_MASKS: Record<string, number> = {
 };
 
 /** Segment mask for one character: exact glyph, else the other letter case, else blank (M, W, X, K…). */
+/**
+ * The X / Y level rings are four coloured quadrants. They fill in the knob's own sweep
+ * (7 o'clock → 5 o'clock): bottom-left, top-left, top-right, bottom-right.
+ * The guide only says the ring "lights up to show the current level"; the order is inferred.
+ */
+const DIAL_QUADRANT_ORDER: Record<string, number> = {
+  "#F05424": 0,
+  "#E52817": 1,
+  "#BC487D": 2,
+  "#5394B5": 3,
+};
+
+export function dialQuadrantLit(fill: string, level: number): boolean {
+  const index = DIAL_QUADRANT_ORDER[fill.toUpperCase()];
+  if (index === undefined) return true;
+  const clamped = Math.min(1, Math.max(0, level));
+  const count = clamped <= 0 ? 0 : Math.ceil(clamped * 4);
+  return index < count;
+}
+
 export function segMaskOf(ch: string): number {
   return SEG_MASKS[ch] ?? SEG_MASKS[ch.toUpperCase()] ?? SEG_MASKS[ch.toLowerCase()] ?? 0;
 }
@@ -172,6 +195,8 @@ export function Ep133Screen({
   faderActive,
   dialXActive,
   dialYActive,
+  dialXLevel = null,
+  dialYLevel = null,
   keysActive = false,
   recordActive = false,
   fxActive = false,
@@ -354,9 +379,19 @@ export function Ep133Screen({
                   : { opacity: active ? 1 : layerId === "ambient" ? 0.1 : 0.14 }
               }
             >
-              {paths.map((p) => (
-                <path key={p.id} d={p.d} fill={p.fill} fillRule="evenodd" />
-              ))}
+              {paths.map((p) => {
+                const level = layerId === "dialX" ? dialXLevel : layerId === "dialY" ? dialYLevel : null;
+                const lit = active && level != null ? dialQuadrantLit(p.fill, level) : true;
+                return (
+                  <path
+                    key={p.id}
+                    d={p.d}
+                    fill={p.fill}
+                    fillRule="evenodd"
+                    opacity={lit ? undefined : 0.14}
+                  />
+                );
+              })}
             </g>
           );
         })}
