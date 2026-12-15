@@ -1327,6 +1327,6 @@ export const zhTWMessages: Messages = {
     renameConfirm: "重新命名",
     renameCancel: "取消",
     renameInvalid: "只能用英文字母、數字、點、底線或連字號，且開頭要是英文字母或數字。",
-    inspectorPlaceholder: "把滑鼠移到機身的控制項上，這裡會顯示說明。",
+    inspectorPlaceholder: "點一下或把滑鼠移到機身的控制項上，這裡會顯示說明。",
   },
 };

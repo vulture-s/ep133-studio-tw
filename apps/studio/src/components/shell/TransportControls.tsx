@@ -22,15 +22,16 @@ export function TransportControls() {
   const editModel = useEditorStore((s) => s.editModel);
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5 md:flex-nowrap">
+    <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 md:flex-none md:justify-start">
       <fieldset
-        className="m-0 flex min-w-0 flex-wrap items-center gap-1 border-0 p-0 md:flex-nowrap"
+        className="m-0 flex min-w-0 items-center gap-1 border-0 p-0"
         aria-label={messages.topbar.transportAria}
       >
         <HoverTip id="playPattern">
           <Button
             size="sm"
             variant={playingMark === "pattern" ? "primary" : "default"}
+            className="max-md:min-h-11 max-md:px-3"
             onClick={() => void playWhat("pattern")}
           >
             <PlayIcon className="size-3" aria-hidden="true" />
@@ -42,6 +43,7 @@ export function TransportControls() {
           <Button
             size="sm"
             variant={playingMark === "song" ? "primary" : "default"}
+            className="max-md:hidden"
             onClick={() => void playWhat("song")}
           >
             <PlayIcon className="size-3" aria-hidden="true" />
@@ -53,6 +55,7 @@ export function TransportControls() {
           <Button
             size="sm"
             variant="dark"
+            className="max-md:min-h-11 max-md:px-3"
             onClick={() => void stopPlayback()}
             aria-label={messages.topbar.stopAria}
           >
@@ -62,21 +65,31 @@ export function TransportControls() {
         </HoverTip>
 
         <HoverTip id="loop">
-          <Toggle pressed={loop} onPressedChange={setLoop} aria-label={messages.topbar.loopAria}>
+          <Toggle
+            pressed={loop}
+            onPressedChange={setLoop}
+            aria-label={messages.topbar.loopAria}
+            className="max-md:hidden"
+          >
             <RepeatIcon className="size-3" aria-hidden="true" />
             {messages.topbar.loop}
           </Toggle>
         </HoverTip>
 
         <HoverTip id="focus">
-          <Toggle pressed={focus} onPressedChange={setFocus} aria-label={messages.topbar.focusAria}>
+          <Toggle
+            pressed={focus}
+            onPressedChange={setFocus}
+            aria-label={messages.topbar.focusAria}
+            className="max-md:hidden"
+          >
             <TargetIcon className="size-3" aria-hidden="true" />
             {messages.topbar.focus}
           </Toggle>
         </HoverTip>
       </fieldset>
 
-      <Separator orientation="vertical" className="hidden sm:block" />
+      <Separator orientation="vertical" className="hidden md:block" />
 
       <div className="hidden lg:inline-flex items-center">
         <LcdReadout
@@ -97,7 +110,9 @@ export function TransportControls() {
         />
       </div>
 
-      <NowPlayingBar />
+      <div className="hidden sm:block">
+        <NowPlayingBar />
+      </div>
     </div>
   );
 }

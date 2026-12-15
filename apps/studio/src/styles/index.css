@@ -78,3 +78,33 @@
 [data-studio-shell] {
   min-height: calc(100dvh / var(--app-zoom, 1));
 }
+
+/* ---- Phones (mobile plan, phase 2) ----
+   Touch targets at least 44×44 px for app chrome. The EP-133 panel and the step grid keep
+   their real proportions; on phones they are enlarged with the maximize toggle instead. */
+@media (max-width: 767px) and (pointer: coarse) {
+  :where([data-studio-shell])
+    :is(
+      [data-slot="button"],
+      [data-slot="toggle"],
+      [data-slot="tabs-tab"],
+      [data-slot="select-trigger"],
+      [data-slot="menu-trigger"],
+      [data-slot="menu-item"],
+      input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+      select
+    ):not(:where([data-ep133-unit] *, [data-step], [data-vel-step], [data-slot="velocity-lane"] *)) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Repeated taps on pads and steps must not zoom the page, select text, or open the iOS callout. */
+[data-ep133-unit],
+[data-step],
+[data-slot="velocity-lane"] {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

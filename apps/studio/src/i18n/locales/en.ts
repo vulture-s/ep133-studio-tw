@@ -2258,6 +2258,6 @@ export const enMessages: Messages = {
     renameConfirm: "Rename",
     renameCancel: "Cancel",
     renameInvalid: "Use letters, digits, dot, dash or underscore, starting with a letter or digit.",
-    inspectorPlaceholder: "Hover a control on the unit to see what it does.",
+    inspectorPlaceholder: "Tap or hover a control on the unit to see what it does.",
   },
 };

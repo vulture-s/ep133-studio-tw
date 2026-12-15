@@ -8,6 +8,7 @@ import {
   RotateCcwIcon,
 } from "lucide-react";
 import { LiveStripBar } from "@/components/shell/LiveStripBar";
+import { MobileMoreMenu } from "@/components/shell/MobileMoreMenu";
 import { TransportControls } from "@/components/shell/TransportControls";
 import { useI18n } from "@/stores/i18n-store";
 import { useLayoutStore } from "@/stores/layout-store";
@@ -40,26 +41,28 @@ export function Topbar({ onOpenMobileNav }: TopbarProps) {
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-paper">
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-3 py-1 md:flex-nowrap">
+      <div className="flex min-h-11 flex-nowrap items-center justify-between gap-2 px-2 py-1 md:px-3">
         <div className="flex min-w-0 items-center gap-2">
           {onOpenMobileNav ? (
             <PlainButton
               type="button"
               onClick={onOpenMobileNav}
               aria-label={messages.sidebar.openMenu}
-              className="rounded-xs border border-line bg-paper p-1 text-te-ink md:hidden cursor-pointer"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-xs border border-line bg-paper text-te-ink md:hidden cursor-pointer"
             >
-              <MenuIcon className="size-4" aria-hidden="true" />
+              <MenuIcon className="size-5" aria-hidden="true" />
             </PlainButton>
           ) : null}
-          <span className="truncate font-mono text-xs font-bold uppercase tracking-[0.08em] text-te-ink">
+          <span className="hidden truncate font-mono text-xs font-bold uppercase tracking-[0.08em] text-te-ink sm:inline">
             {messages.nav[view]}
           </span>
         </div>
 
         <TransportControls />
 
-        <div className="flex shrink-0 items-center justify-end gap-1.5">
+        <MobileMoreMenu />
+
+        <div className="hidden shrink-0 items-center justify-end gap-1.5 md:flex">
           <Button
             size="sm"
             variant={mcpOpen ? "primary" : "default"}

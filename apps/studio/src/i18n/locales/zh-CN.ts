@@ -1327,6 +1327,6 @@ export const zhCNMessages: Messages = {
     renameConfirm: "重命名",
     renameCancel: "取消",
     renameInvalid: "只能使用英文字母、数字、点、下划线或连字符，且须以字母或数字开头。",
-    inspectorPlaceholder: "把鼠标移到机身的控件上，这里会显示说明。",
+    inspectorPlaceholder: "点一下或把鼠标移到机身的控件上，这里会显示说明。",
   },
 };

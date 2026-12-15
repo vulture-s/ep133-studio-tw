@@ -37,7 +37,7 @@ import { useStudioStore } from "@/stores/studio-store";
 
 const COLLAPSED_STORAGE_KEY = `${STORAGE_PREFIX}sidebarCollapsed`;
 
-const VIEW_NAV: ReadonlyArray<{ id: ViewId; icon: typeof Grid3x3Icon }> = [
+export const VIEW_NAV: ReadonlyArray<{ id: ViewId; icon: typeof Grid3x3Icon }> = [
   { id: "beat", icon: Grid3x3Icon },
   { id: "song", icon: ListMusicIcon },
   { id: "sounds", icon: SlidersHorizontalIcon },

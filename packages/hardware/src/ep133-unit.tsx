@@ -641,6 +641,10 @@ export function Ep133HardwareUnit({
   const inspect = (ctrl: Ep133ControlKey) => ({
     onMouseEnter: () => onInspectControl?.(ctrl),
     onFocus: () => onInspectControl?.(ctrl),
+    // Touch has no hover: show the control's help as soon as it is pressed.
+    onPointerDownCapture: (ev: React.PointerEvent) => {
+      if (ev.pointerType !== "mouse") onInspectControl?.(ctrl);
+    },
   });
 
   const highlightMap = new Map<HardwareControlId, ControlHighlight>();
@@ -1062,6 +1066,9 @@ export function Ep133HardwareUnit({
                       if (highlightedPad === fullLabel) onHighlightPad?.(null);
                     }}
                     onFocus={() => onInspectControl?.("pad")}
+                    onPointerDownCapture={(ev) => {
+                      if (ev.pointerType !== "mouse") onInspectControl?.("pad");
+                    }}
                     onPointerDown={(ev) => {
                       ev.preventDefault();
                       if (ev.currentTarget instanceof HTMLElement)
