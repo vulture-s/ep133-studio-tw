@@ -797,6 +797,10 @@ While playing, hold \`RECORD\` and move \`FADER\`: the motion is written into th
 ## 4. 按住 SHIFT + MAIN 提交（COMMIT）整组 Scene
 
 满意当前变奏后，按住 \`SHIFT\` 再按 \`MAIN\`（\`COMMIT\`），将其保存成 Scene 并复制出下一个，演出时可以在不同段落间切换。
+
+## 5. 在步进音序器用力度轨画出轻重
+
+这一节在 Studio 的「节拍」页练习（步进音序器是 Studio 的编辑画面，真机上没有）。先在 hat 轨把 16 格写满：画笔选「x」，按住第一格横向拖过整排。再按 hat 轨名称右边的「VEL」打开力度轨，每一格下面会出现一根长条，越高越重（1–127）。按住长条往上拖变重、往下拖变轻；横扫过多格可以一次画出起伏。把每拍第 1 格拉到 110 以上、其余拉到 50 上下，按播放，和全部 100 的版本比较。力度轨只改已经有音的格子，不会新增或删除音符。
 `,
 
   "builtin/en/12.md": `# Velocity, Groove & Scene Arrangement
@@ -818,6 +822,10 @@ Hold \`TIMING\` and hold a pad (Note Repeat) on the last beat of bar 4 (mouse: l
 ## 4. Commit Completed Sections with SHIFT + MAIN
 
 Hold \`SHIFT\` and press \`MAIN\` (\`COMMIT\`) to save the variation as a Scene and copy it to the next one.
+
+## 5. Draw Dynamics in the Step Sequencer's Velocity Lane
+
+Practise this in Studio's Beat page (the step sequencer is Studio's own editor; the unit has no such screen). Fill all 16 steps of the hat track: pick the "x" brush, press the first step and drag across the row. Then press "VEL" next to the hat track's name to open its velocity lane: each step gets a tall bar, higher is louder (1–127). Drag a bar up for louder, down for softer; sweep across several steps to draw a curve in one go. Pull the first step of each beat above 110 and the rest to around 50, press play, and compare with the all-100 version. The lane only reshapes steps that already have a note; it never adds or removes notes.
 `,
 
   "builtin/zh/14.md": `# 常用速查表

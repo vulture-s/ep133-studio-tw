@@ -26,6 +26,7 @@ import {
 import type { PatternTarget } from "@/api/types";
 import { RenameTrackDialog } from "@/components/beat/RenameTrackDialog";
 import { studioToaster } from "@/components/ui/toast";
+import { pick } from "@/i18n";
 import { useEditorStore } from "@/stores/editor-store";
 import { useI18n } from "@/stores/i18n-store";
 import { computeActiveStep } from "@/stores/realtime-bus";
@@ -46,6 +47,25 @@ const CORE_BRUSHES = [
 const VELOCITY_BRUSHES = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 
 const VEL_SCALE = ["o", "1", "2", "3", "4", "5", "6", "7", "8", "9", "x", "X"] as const;
+/** Symbols a step can hold, by velocity: the 1–9 scale plus ghost / hit / accent letters. */
+const VEL_SYMBOLS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "o", "x", "X"] as const;
+
+/** Nearest step symbol for a 1–127 velocity (letters win ties, so 100 stays "x", 50 "o", 127 "X"). */
+export function symbolForVelocity(vel: number): string {
+  let best = "x";
+  let bestDiff = Number.POSITIVE_INFINITY;
+  for (const sym of VEL_SYMBOLS) {
+    const diff = Math.abs((velocityOf(sym) ?? 0) - vel);
+    if (diff < bestDiff || (diff === bestDiff && /[a-zA-Z]/.test(sym))) {
+      best = sym;
+      bestDiff = diff;
+    }
+  }
+  return best;
+}
+
+const VEL_LANE_HEIGHT = 88;
+
 const CHROMATIC_KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] as const;
 const OCTAVES = [2, 3, 4, 5] as const;
 
@@ -177,7 +197,8 @@ interface PaintSession {
 }
 
 export function StepGrid() {
-  const { messages } = useI18n();
+  const { messages, locale } = useI18n();
+  const velLabel = pick(locale, { en: "Velocity", zhCN: "力度", zhTW: "力度" });
   const model = useEditorStore((s) => s.model);
   const brush = useEditorStore((s) => s.brush);
   const setBrush = useEditorStore((s) => s.setBrush);
@@ -216,6 +237,9 @@ export function StepGrid() {
   }, [sampleCatalog, activeKitId, padOverrides]);
 
   const [velMenuOpen, setVelMenuOpen] = useState(false);
+  /** Track whose velocity lane is open (one at a time). */
+  const [velLaneTrack, setVelLaneTrack] = useState<number | null>(null);
+  const velDragRef = useRef<{ trackIndex: number; working: PatternModel } | null>(null);
   const [paintPreview, setPaintPreview] = useState<{
     trackIndex: number;
     symbols: string[];
@@ -333,6 +357,62 @@ export function StepGrid() {
       document.removeEventListener("pointercancel", endPaint);
     };
   }, [applyPaintStep, commitModel]);
+
+  useEffect(() => {
+    const velAt = (event: PointerEvent): { step: number; vel: number } | null => {
+      const el = document.elementFromPoint(event.clientX, event.clientY)?.closest?.("[data-vel-step]");
+      const drag = velDragRef.current;
+      if (!(el instanceof HTMLElement) || !drag) return null;
+      if (Number(el.dataset.velTrack) !== drag.trackIndex) return null;
+      const rect = el.getBoundingClientRect();
+      const frac = (rect.bottom - event.clientY) / rect.height;
+      const vel = Math.min(127, Math.max(1, Math.round(frac * 127)));
+      return { step: Number(el.dataset.velStep), vel };
+    };
+    const apply = (event: PointerEvent) => {
+      const drag = velDragRef.current;
+      if (!drag) return;
+      const hitAt = velAt(event);
+      if (!hitAt) return;
+      const track = drag.working.tracks[drag.trackIndex];
+      if (!track) return;
+      const total = patternLength(drag.working);
+      if (hitAt.step >= track.symbols.length) track.symbols = repeatTo(track.symbols, total);
+      const sym = track.symbols[hitAt.step] ?? ".";
+      // The lane only reshapes existing hits; it never adds or removes notes.
+      if (sym === "-" || !isHit(sym)) return;
+      const nextSym = symbolForVelocity(hitAt.vel);
+      track.symbols[hitAt.step] = nextSym;
+      setPaintPreview({
+        trackIndex: drag.trackIndex,
+        symbols: [...track.symbols],
+        scrubVel: { step: hitAt.step, vel: velocityOf(nextSym) ?? hitAt.vel },
+      });
+    };
+    const onMove = (event: PointerEvent) => {
+      if (velDragRef.current) apply(event);
+    };
+    const onUp = () => {
+      const drag = velDragRef.current;
+      if (!drag) return;
+      velDragRef.current = null;
+      setPaintPreview(null);
+      commitModel(drag.working);
+    };
+    const onDown = (event: PointerEvent) => {
+      if (velDragRef.current) apply(event);
+    };
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("pointerup", onUp);
+    document.addEventListener("pointercancel", onUp);
+    return () => {
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("pointerup", onUp);
+      document.removeEventListener("pointercancel", onUp);
+    };
+  }, [commitModel]);
 
   useEffect(() => {
     let raf = 0;
@@ -646,6 +726,21 @@ export function StepGrid() {
                       <div className="ml-auto flex shrink-0 items-center gap-0.5">
                         <PlainButton
                           type="button"
+                          aria-label={`${velLabel} ${track.name}`}
+                          title={velLabel}
+                          aria-pressed={velLaneTrack === trackIdx}
+                          data-slot="velocity-lane-toggle"
+                          onClick={() => setVelLaneTrack((cur) => (cur === trackIdx ? null : trackIdx))}
+                          className={`inline-flex h-4 items-center justify-center rounded-xs border px-0.5 font-mono text-[8px] font-bold cursor-pointer ${
+                            velLaneTrack === trackIdx
+                              ? "border-te-ink bg-te-ink text-te-white"
+                              : "border-line bg-paper text-te-muted hover:border-te-ink hover:text-te-ink"
+                          }`}
+                        >
+                          VEL
+                        </PlainButton>
+                        <PlainButton
+                          type="button"
                           aria-label={`Mute ${track.name}`}
                           aria-pressed={isMuted}
                           onClick={() => togglePadMute(mixKey)}
@@ -670,7 +765,7 @@ export function StepGrid() {
                         >
                           S
                         </PlainButton>
-                        <div className="hidden group-hover:flex group-focus-within:flex absolute right-10 top-1/2 -translate-y-1/2 items-center rounded-xs border border-line bg-paper px-0.5 shadow-te-key">
+                        <div className="hidden group-hover:flex group-focus-within:flex absolute right-[4rem] top-1/2 -translate-y-1/2 items-center rounded-xs border border-line bg-paper px-0.5 shadow-te-key">
                           <PlainButton
                             type="button"
                             aria-label={`Move ${track.name} up`}
@@ -805,6 +900,64 @@ export function StepGrid() {
                       })}
                     </div>
                   </div>
+
+                  {velLaneTrack === trackIdx ? (
+                    <div className={STEP_GRID_ROW_CLS} data-slot="velocity-lane">
+                      <span
+                        className={`${STEP_TRACK_STICKY_CLS} self-stretch text-right font-num text-[10px] uppercase tracking-[0.06em] text-te-muted`}
+                      >
+                        {velLabel}
+                        <span className="block normal-case">127 ↑ · 1 ↓</span>
+                      </span>
+                      <div className={STEP_CELLS_CLS} style={{ touchAction: "none" }}>
+                        {stepSlots.map(({ id, step }) => {
+                          const sym = displaySymbols[step % own] ?? ".";
+                          const hit = sym !== "-" && isHit(sym);
+                          const vel = hit ? (velocityOf(sym) ?? 100) : 0;
+                          const scrubbing =
+                            paintPreview?.trackIndex === trackIdx && paintPreview?.scrubVel?.step === step;
+                          return (
+                            <div
+                              key={id}
+                              data-vel-track={trackIdx}
+                              data-vel-step={step}
+                              title={`${track.name} step ${step + 1} velocity ${hit ? vel : "-"}`}
+                              onPointerDown={(ev) => {
+                                if (ev.button !== 0) return;
+                                ev.preventDefault();
+                                velDragRef.current = { trackIndex: trackIdx, working: cloneModel(model) };
+                              }}
+                              style={{ height: VEL_LANE_HEIGHT }}
+                              className={`relative flex items-end rounded-xs border ${
+                                hit
+                                  ? "cursor-ns-resize border-line bg-te-plate"
+                                  : "border-transparent bg-paper-2/60"
+                              }`}
+                            >
+                              {hit ? (
+                                <span
+                                  aria-hidden="true"
+                                  style={{ height: `${Math.max(4, Math.round((vel / 127) * 100))}%` }}
+                                  className={`pointer-events-none w-full ${
+                                    sym === "X" ? "bg-te-orange" : sym === "o" ? "bg-te-grey" : "bg-te-ink"
+                                  }`}
+                                />
+                              ) : null}
+                              {hit ? (
+                                <span
+                                  className={`pointer-events-none absolute inset-x-0 top-0.5 text-center font-num text-[9px] ${
+                                    scrubbing ? "font-bold text-te-orange" : "text-te-muted"
+                                  }`}
+                                >
+                                  {vel}
+                                </span>
+                              ) : null}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : null}
 
                   {pitched ? (
                     <div className={STEP_GRID_ROW_CLS}>

@@ -89,6 +89,15 @@ kick:  X...|X...|X...|X...
 snare: ....|X...|....|X...
 hat:   XXXX|XXXX|XXXX|XXXX`;
 
+/** Chapter 12 §5: the flat demo with only the hi-hat velocities reshaped (loud · soft · medium · soft). */
+const DEMO_LANE_SHAPED_HATS = `@bpm 104
+@swing 50
+@grid 1/16
+
+kick:  X...|X...|X...|X...
+snare: ....|X...|....|X...
+hat:   Xo5o|Xo5o|Xo5o|Xo5o`;
+
 const DEMO_HUMAN_GROOVE = `@bpm 104
 @swing 58
 @grid 1/16
@@ -1186,6 +1195,36 @@ export const CHAPTER_12_OVERLAY: ChapterOverlay = {
         captionEn: "SHIFT + MAIN (COMMIT) fixes the current Scene so you can switch variations live",
       },
       verify: { kind: "panel_combo", hold: ["SHIFT"], press: ["MAIN"] },
+    },
+    {
+      stepAnchor: "step-5",
+      controlsOverride: [],
+      theoryNote: {
+        title: "力度轨上的重音该放哪里？",
+        titleEn: "Where do the accents go in the velocity lane?",
+        body: "从每拍第 1 格开始：拍点重、拍与拍之间轻。踩镲先试「重 · 轻 · 中 · 轻」，听起来就会有手感。",
+        bodyEn:
+          "Start on the first step of each beat: loud on the beat, soft in between. For hi-hats try loud · soft · medium · soft and it starts to feel played.",
+      },
+      demos: [
+        {
+          id: "ch12-lane-flat",
+          label: "对比 A：踩镲全部 100",
+          labelEn: "Compare A: every hi-hat at 100",
+          bpm: 104,
+          swing: 50,
+          notationText: DEMO_FLAT_DYNAMICS,
+        },
+        {
+          id: "ch12-lane-shaped",
+          label: "对比 B：用力度轨画出轻重",
+          labelEn: "Compare B: dynamics drawn in the velocity lane",
+          bpm: 104,
+          swing: 50,
+          notationText: DEMO_LANE_SHAPED_HATS,
+        },
+      ],
+      verify: { kind: "manual" },
     },
   ],
 };
