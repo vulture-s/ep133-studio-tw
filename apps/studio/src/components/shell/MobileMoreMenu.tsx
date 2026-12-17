@@ -8,6 +8,7 @@ import {
   RepeatIcon,
   TargetIcon,
 } from "lucide-react";
+import { teKeycap } from "@/components/shell/te-key";
 import { pick } from "@/i18n";
 import { useI18n } from "@/stores/i18n-store";
 import { useRemoteMcpStore } from "@/stores/remote-mcp-store";
@@ -40,7 +41,7 @@ export function MobileMoreMenu() {
       <MenuTrigger
         data-slot="mobile-more-menu"
         aria-label={pick(locale, { en: "More controls", zhCN: "更多控制", zhTW: "更多控制" })}
-        className="min-h-11 min-w-11 justify-center px-2 md:hidden"
+        className={teKeycap("dark", "min-h-11 min-w-11 px-2 md:hidden")}
       >
         <MoreHorizontalIcon className="size-5" aria-hidden="true" />
       </MenuTrigger>

@@ -26,6 +26,7 @@ import {
 import { useState } from "react";
 import { AppearanceMenu } from "@/components/shell/AppearanceMenu";
 import { ConnectionMenu } from "@/components/shell/ConnectionMenu";
+import { TeLed, TePressedLed, TeRuleLabel } from "@/components/shell/te-key";
 import { HoverTip } from "@/components/ui/hover-tip";
 import { STORAGE_PREFIX } from "@/domain/storage";
 import { LOCALE_OPTIONS } from "@/i18n";
@@ -62,7 +63,7 @@ export interface SidebarProps {
 }
 
 const GHOST_TOGGLE_CLASS =
-  "border-transparent bg-transparent shadow-none text-te-ink-2 hover:bg-paper/75 hover:text-te-ink data-[pressed]:border-te-orange/50 data-[pressed]:bg-te-orange-soft data-[pressed]:text-te-ink data-[pressed]:shadow-none";
+  "group relative rounded-[3px] border-transparent bg-transparent shadow-none text-te-ink-2 hover:bg-te-white/70 hover:text-te-ink data-[pressed]:border-transparent data-[pressed]:bg-transparent data-[pressed]:text-te-ink data-[pressed]:shadow-none";
 
 function SidebarContent({
   collapsed,
@@ -129,29 +130,33 @@ function SidebarContent({
       </div>
 
       {/* Workspace Navigation */}
-      <section className="space-y-1 border-t border-te-ink/12 pt-2.5">
-        {collapsed ? null : (
-          <div className="px-1.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.1em] text-te-muted">
-            {messages.sidebar.workspace}
-          </div>
-        )}
+      <section className="space-y-1 pt-1">
+        {collapsed ? null : <TeRuleLabel>{messages.sidebar.workspace}</TeRuleLabel>}
         <TabsList
           variant="pill"
           aria-label={messages.nav.workspaceViews}
           className="flex flex-col items-stretch gap-1 border-0 bg-transparent p-0"
         >
-          {VIEW_NAV.map(({ id, icon: Icon }) => (
+          {VIEW_NAV.map(({ id, icon: Icon }, index) => (
             <TabsTab
               key={id}
               value={id}
               title={messages.nav[id]}
               onClick={() => onNavigate?.()}
-              className={
+              className={`group rounded-[3px] text-te-ink-2 hover:bg-te-white/70 data-[selected]:bg-te-ink data-[selected]:text-te-white data-[selected]:shadow-[inset_0_-2px_0_rgba(0,0,0,0.35)] ${
                 collapsed
-                  ? "w-full justify-center px-1.5 py-2"
-                  : "w-full justify-start px-2.5 py-1.5 text-[11.5px]"
-              }
+                  ? "h-11 w-full flex-col justify-center gap-0.5 px-0"
+                  : "h-8 w-full justify-start gap-2 px-1.5 text-[11.5px]"
+              }`}
             >
+              <span
+                aria-hidden="true"
+                className={`font-num font-bold tabular-nums text-te-muted group-data-[selected]:text-te-orange ${
+                  collapsed ? "order-last text-[8.5px] leading-none" : "w-4 text-[10px]"
+                }`}
+              >
+                {String(index + 1).padStart(2, "0")}
+              </span>
               <Icon className="size-4 shrink-0" aria-hidden="true" />
               <span className={collapsed ? "sr-only" : "truncate"}>{messages.nav[id]}</span>
             </TabsTab>
@@ -160,12 +165,8 @@ function SidebarContent({
       </section>
 
       {/* Device & Audio */}
-      <section className="space-y-1 border-t border-te-ink/12 pt-2.5">
-        {collapsed ? null : (
-          <div className="px-1.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.1em] text-te-muted">
-            {messages.sidebar.audioDevice}
-          </div>
-        )}
+      <section className="space-y-1 pt-1">
+        {collapsed ? null : <TeRuleLabel>{messages.sidebar.audioDevice}</TeRuleLabel>}
         <div className="flex flex-col gap-1">
           <ConnectionMenu compact={collapsed} />
 
@@ -182,6 +183,7 @@ function SidebarContent({
                 <VolumeXIcon className="size-3.5 shrink-0" aria-hidden="true" />
               )}
               <span className={collapsed ? "sr-only" : "truncate"}>{messages.topbar.browserSound}</span>
+              <TePressedLed className={collapsed ? "absolute top-1 right-1" : "ml-auto"} />
             </Toggle>
           </HoverTip>
 
@@ -194,34 +196,32 @@ function SidebarContent({
             >
               <ActivityIcon className="size-3.5 shrink-0" aria-hidden="true" />
               <span className={collapsed ? "sr-only" : "truncate"}>USB</span>
+              <TePressedLed className={collapsed ? "absolute top-1 right-1" : "ml-auto"} />
             </Toggle>
           </HoverTip>
         </div>
       </section>
 
       {/* Bottom Studio Tools */}
-      <section className="mt-auto space-y-1 border-t border-te-ink/12 pt-2.5">
-        {collapsed ? null : (
-          <div className="px-1.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.1em] text-te-muted">
-            {messages.sidebar.tools}
-          </div>
-        )}
+      <section className="mt-auto space-y-1 pt-1">
+        {collapsed ? null : <TeRuleLabel>{messages.sidebar.tools}</TeRuleLabel>}
         <div className="flex flex-col gap-1">
           <HoverTip id="log" align="start">
             <Button
               size="sm"
-              variant={logOpen ? "primary" : "ghost"}
+              variant="ghost"
               onClick={() => {
                 toggleLog();
                 onNavigate?.();
               }}
               aria-label={messages.topbar.logAria}
-              className={collapsed ? "relative w-full justify-center px-1.5" : "w-full justify-between px-2"}
+              className={`rounded-[3px] hover:bg-te-white/70 ${collapsed ? "relative w-full justify-center px-1.5" : "w-full justify-between px-2"}`}
             >
               <span className="flex items-center gap-1.5">
                 <ScrollTextIcon className="size-3.5 shrink-0" aria-hidden="true" />
                 <span className={collapsed ? "sr-only" : ""}>{messages.topbar.log}</span>
               </span>
+              {collapsed ? null : unreadLog > 0 ? null : <TeLed state={logOpen ? "on" : "off"} />}
               {unreadLog > 0 ? (
                 <span
                   className={
@@ -245,6 +245,7 @@ function SidebarContent({
             >
               <LayoutGridIcon className="size-3.5 shrink-0" aria-hidden="true" />
               <span className={collapsed ? "sr-only" : "truncate"}>{messages.topbar.layout}</span>
+              <TePressedLed className={collapsed ? "absolute top-1 right-1" : "ml-auto"} />
             </Toggle>
           </HoverTip>
 
@@ -259,6 +260,7 @@ function SidebarContent({
               <span className={collapsed ? "sr-only" : "truncate"}>
                 {isBeginner ? messages.topbar.beginnerMode : messages.topbar.proMode}
               </span>
+              <TePressedLed className={collapsed ? "absolute top-1 right-1" : "ml-auto"} />
             </Toggle>
           </HoverTip>
 
@@ -295,7 +297,7 @@ function SidebarContent({
             <HoverTip id="guide" align="start">
               <Button
                 size="sm"
-                variant={guideOpen ? "primary" : "ghost"}
+                variant={guideOpen ? "dark" : "ghost"}
                 onClick={() => {
                   openGuide();
                   onNavigate?.();
@@ -335,7 +337,7 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
     <>
       <aside
         data-slot="studio-sidebar"
-        className={`hidden md:flex shrink-0 flex-col border-r border-line bg-te-plate transition-[width] duration-150 ${
+        className={`hidden md:flex shrink-0 flex-col border-r border-te-ink bg-te-chassis transition-[width] duration-150 ${
           collapsed ? "w-14" : "w-48"
         }`}
       >

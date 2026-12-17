@@ -9,7 +9,9 @@ import {
 } from "lucide-react";
 import { LiveStripBar } from "@/components/shell/LiveStripBar";
 import { MobileMoreMenu } from "@/components/shell/MobileMoreMenu";
+import { VIEW_NAV } from "@/components/shell/Sidebar";
 import { TransportControls } from "@/components/shell/TransportControls";
+import { TeLed, TeSilk, teKeycap } from "@/components/shell/te-key";
 import { useI18n } from "@/stores/i18n-store";
 import { useLayoutStore } from "@/stores/layout-store";
 import { useRemoteMcpStore } from "@/stores/remote-mcp-store";
@@ -38,70 +40,89 @@ export function Topbar({ onOpenMobileNav }: TopbarProps) {
   const resetView = useLayoutStore((s) => s.resetView);
 
   const sampleCount = catalog?.samples.length ?? 222;
+  const viewIndex = Math.max(
+    0,
+    VIEW_NAV.findIndex((v) => v.id === view),
+  );
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-paper">
-      <div className="flex min-h-11 flex-nowrap items-center justify-between gap-2 px-2 py-1 md:px-3">
+    <header className="sticky top-0 z-30 border-b border-te-ink bg-te-chassis">
+      <div className="flex min-h-11 flex-nowrap items-center justify-between gap-2 px-2 py-1 md:min-h-[52px] md:gap-3 md:px-3">
         <div className="flex min-w-0 items-center gap-2">
           {onOpenMobileNav ? (
             <PlainButton
               type="button"
               onClick={onOpenMobileNav}
               aria-label={messages.sidebar.openMenu}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-xs border border-line bg-paper text-te-ink md:hidden cursor-pointer"
+              className={teKeycap("dark", "min-h-11 min-w-11 md:hidden")}
             >
               <MenuIcon className="size-5" aria-hidden="true" />
             </PlainButton>
           ) : null}
-          <span className="hidden truncate font-mono text-xs font-bold uppercase tracking-[0.08em] text-te-ink sm:inline">
-            {messages.nav[view]}
-          </span>
+          <div className="hidden min-w-0 items-center gap-1.5 sm:flex" data-slot="view-plate">
+            <span className="inline-flex h-5 min-w-6 items-center justify-center rounded-[2px] bg-te-ink px-1 font-num text-[11px] font-bold text-te-white">
+              {String(viewIndex + 1).padStart(2, "0")}
+            </span>
+            <div className="flex min-w-0 flex-col leading-none">
+              <span className="truncate font-mono text-[12px] font-bold uppercase tracking-[0.08em] text-te-ink">
+                {messages.nav[view]}
+              </span>
+              <span className="mt-0.5 hidden font-mono text-[8px] font-semibold uppercase tracking-[0.14em] text-te-muted md:block">
+                {view}
+              </span>
+            </div>
+          </div>
         </div>
 
         <TransportControls />
 
         <MobileMoreMenu />
 
-        <div className="hidden shrink-0 items-center justify-end gap-1.5 md:flex">
-          <Button
-            size="sm"
-            variant={mcpOpen ? "primary" : "default"}
-            onClick={() => toggleMcp()}
-            aria-label={messages.topbar.remoteMcpAria}
-          >
-            <span
-              className={`inline-block size-1.5 shrink-0 rounded-full ${
-                mcpStatus === "connected"
-                  ? "bg-good"
-                  : mcpStatus === "connecting"
-                    ? "bg-te-orange animate-pulse motion-reduce:animate-none"
-                    : mcpStatus === "error"
-                      ? "bg-te-red"
-                      : "bg-te-muted"
-              }`}
-              aria-hidden="true"
-            />
-            <BotIcon className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>{messages.topbar.remoteMcp}</span>
-          </Button>
-          {view === "beat" ? (
-            <Button
-              size="sm"
-              variant={sampleBankOpen ? "primary" : "default"}
-              onClick={() => toggleSampleBank()}
-              aria-label={messages.topbar.sampleBankAria}
+        <div className="hidden shrink-0 items-start justify-end gap-1.5 md:flex">
+          <div className="flex flex-col items-center gap-1">
+            <PlainButton
+              type="button"
+              className={teKeycap(mcpOpen ? "orange" : "dark", "h-7 px-2.5")}
+              onClick={() => toggleMcp()}
+              aria-label={messages.topbar.remoteMcpAria}
             >
-              <LibraryIcon className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>{messages.topbar.sampleBank}</span>
-              <span className="rounded-xs bg-te-ink/10 px-1 font-num text-[10px] font-bold text-te-ink">
-                {sampleCount}
-              </span>
-              {sampleBankOpen ? (
-                <PanelRightCloseIcon className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
-              ) : (
-                <PanelRightOpenIcon className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
-              )}
-            </Button>
+              <TeLed
+                state={
+                  mcpStatus === "connected"
+                    ? "good"
+                    : mcpStatus === "connecting"
+                      ? "warn"
+                      : mcpStatus === "error"
+                        ? "error"
+                        : "off"
+                }
+              />
+              <BotIcon className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>{messages.topbar.remoteMcp}</span>
+            </PlainButton>
+            <TeSilk>remote</TeSilk>
+          </div>
+          {view === "beat" ? (
+            <div className="flex flex-col items-center gap-1">
+              <PlainButton
+                type="button"
+                className={teKeycap(sampleBankOpen ? "orange" : "dark", "h-7 px-2.5")}
+                onClick={() => toggleSampleBank()}
+                aria-label={messages.topbar.sampleBankAria}
+              >
+                <LibraryIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{messages.topbar.sampleBank}</span>
+                <span className="rounded-[2px] bg-te-screen px-1 font-num text-[10px] font-bold text-te-screen-orange">
+                  {sampleCount}
+                </span>
+                {sampleBankOpen ? (
+                  <PanelRightCloseIcon className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                ) : (
+                  <PanelRightOpenIcon className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                )}
+              </PlainButton>
+              <TeSilk>samples</TeSilk>
+            </div>
           ) : null}
         </div>
       </div>
