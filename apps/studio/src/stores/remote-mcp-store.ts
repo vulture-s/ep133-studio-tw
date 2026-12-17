@@ -5,8 +5,13 @@ import { STORAGE_PREFIX } from "@/domain/storage";
 const TOKEN_STORAGE_KEY = `${STORAGE_PREFIX}remoteMcpToken`;
 const RELAY_URL_STORAGE_KEY = `${STORAGE_PREFIX}remoteMcpRelayUrl`;
 const DEVICE_WRITES_STORAGE_KEY = `${STORAGE_PREFIX}remoteMcpAllowDeviceWrites`;
-const LEGACY_DEFAULT_RELAY_URL = "https://ep133-mcp-relay.loosandzzz.workers.dev";
-const DEFAULT_RELAY_URL = import.meta.env.VITE_MCP_RELAY_URL || "https://mcp.ep133.app";
+// Relays this fork used to default to; a stored copy of one is moved to the current default.
+const LEGACY_DEFAULT_RELAY_URLS = new Set([
+  "https://ep133-mcp-relay.loosandzzz.workers.dev",
+  "https://mcp.ep133.app",
+]);
+const DEFAULT_RELAY_URL =
+  import.meta.env.VITE_MCP_RELAY_URL || "https://ep133-mcp-relay.info-vulture-studio.workers.dev";
 const HEARTBEAT_MS = 25_000;
 const MAX_RECENT_CALLS = 30;
 
@@ -55,7 +60,7 @@ function readStoredRelayUrl(): string {
   try {
     const existing = window.localStorage.getItem(RELAY_URL_STORAGE_KEY)?.trim();
     if (existing) {
-      if (existing === LEGACY_DEFAULT_RELAY_URL) {
+      if (LEGACY_DEFAULT_RELAY_URLS.has(existing.replace(/\/+$/g, ""))) {
         window.localStorage.setItem(RELAY_URL_STORAGE_KEY, DEFAULT_RELAY_URL);
         return DEFAULT_RELAY_URL;
       }
