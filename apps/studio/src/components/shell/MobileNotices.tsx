@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { setPlaybackSession } from "@/audio/audio-session";
+import { setPlaybackSession, startSilentKeepalive } from "@/audio/audio-session";
 import { getBrowserSynth } from "@/audio/synth-singleton";
 import { pick } from "@/i18n";
 import { useI18n } from "@/stores/i18n-store";
@@ -32,6 +32,11 @@ export function MobileNotices() {
   useEffect(() => {
     // iOS 16.4+: play Web Audio even when the ring/silent switch is on.
     setPlaybackSession();
+    if (!isIOS()) return;
+    // Keep a silent media element playing (restarted on any tap if iOS paused it).
+    const keep = () => startSilentKeepalive();
+    window.addEventListener("pointerdown", keep, true);
+    return () => window.removeEventListener("pointerdown", keep, true);
   }, []);
 
   useEffect(() => {

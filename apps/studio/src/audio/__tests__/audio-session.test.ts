@@ -77,3 +77,39 @@ describe("audio-session", () => {
     expect(gum).toHaveBeenCalledOnce();
   });
 });
+
+describe("silent keepalive", () => {
+  it("loops a silent media element and restarts it when paused", async () => {
+    const plays: string[] = [];
+    const created: { loop: boolean; paused: boolean }[] = [];
+    class FakeAudio {
+      src: string;
+      loop = false;
+      paused = true;
+      attrs: Record<string, string> = {};
+      constructor(src: string) {
+        this.src = src;
+        created.push(this);
+      }
+      setAttribute(k: string, v: string) {
+        this.attrs[k] = v;
+      }
+      play() {
+        plays.push(this.src.slice(0, 14));
+        this.paused = false;
+        return Promise.resolve();
+      }
+    }
+    vi.stubGlobal("Audio", FakeAudio);
+    const { startSilentKeepalive } = await import("../audio-session");
+    startSilentKeepalive();
+    startSilentKeepalive();
+    expect(plays).toEqual(["data:audio/wav"]);
+    expect(created).toHaveLength(1);
+    expect(created[0]?.loop).toBe(true);
+    if (created[0]) created[0].paused = true; // iOS paused it (e.g. tab in background)
+    startSilentKeepalive();
+    expect(plays).toHaveLength(2);
+    vi.unstubAllGlobals();
+  });
+});
