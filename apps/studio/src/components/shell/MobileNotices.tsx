@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { setPlaybackSession } from "@/audio/audio-session";
 import { getBrowserSynth } from "@/audio/synth-singleton";
 import { pick } from "@/i18n";
 import { useI18n } from "@/stores/i18n-store";
@@ -30,14 +31,7 @@ export function MobileNotices() {
 
   useEffect(() => {
     // iOS 16.4+: play Web Audio even when the ring/silent switch is on.
-    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-    if (session) {
-      try {
-        session.type = "playback";
-      } catch {
-        // Older Safari: ignore.
-      }
-    }
+    setPlaybackSession();
   }, []);
 
   useEffect(() => {

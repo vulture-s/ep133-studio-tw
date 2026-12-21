@@ -9,6 +9,8 @@
  * - Tempo match and attack chop use a simple onset estimate (近似).
  */
 
+import { captureAudio } from "@/audio/audio-session";
+
 export type SampleSourceId =
   | "mic"
   | "line"
@@ -221,7 +223,7 @@ export class PanelSampler {
       if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia)
         throw "unsupported" satisfies SamplerError;
       try {
-        this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        this.stream = await captureAudio({ audio: true });
       } catch {
         throw "denied" satisfies SamplerError;
       }

@@ -1,3 +1,5 @@
+import { captureAudio } from "@/audio/audio-session";
+
 const EP133_AUDIO_PATTERN = /ep-?133|k\.?o/i;
 const MIN_FREQ_HZ = 25;
 const MAX_FREQ_HZ = 18000;
@@ -38,7 +40,7 @@ export async function openPermittedDeviceInput(): Promise<{
   const match = findEp133AudioDevice(devices);
   if (!match) return null;
 
-  const stream = await navigator.mediaDevices.getUserMedia({
+  const stream = await captureAudio({
     audio: {
       deviceId: { exact: match.deviceId },
       echoCancellation: false,
@@ -62,7 +64,7 @@ export async function openDeviceInput(): Promise<{
 
   if (!match && devices.some((d) => d.kind === "audioinput" && !d.label)) {
     // Labels are withheld before mic permission is granted once; probe then close if non-matching.
-    const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const probe = await captureAudio({ audio: true });
     const probeTrack = probe.getAudioTracks()[0];
     const probeLabel = probeTrack?.label ?? "";
     if (EP133_AUDIO_PATTERN.test(probeLabel)) {
@@ -77,7 +79,7 @@ export async function openDeviceInput(): Promise<{
     throw new Error("EP-133 USB audio input not found. Connect EP-133 over USB to monitor live audio.");
   }
 
-  const stream = await navigator.mediaDevices.getUserMedia({
+  const stream = await captureAudio({
     audio: {
       deviceId: { exact: match.deviceId },
       echoCancellation: false,
@@ -95,7 +97,7 @@ export async function openMicrophoneInput(): Promise<{
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
     throw new Error("Browser audio input is unavailable in this environment.");
   }
-  const stream = await navigator.mediaDevices.getUserMedia({
+  const stream = await captureAudio({
     audio: {
       echoCancellation: false,
       noiseSuppression: false,
