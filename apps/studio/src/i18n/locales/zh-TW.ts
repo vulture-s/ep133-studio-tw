@@ -617,7 +617,7 @@ export const zhTWMessages: Messages = {
     },
     midiExport: {
       title: "MIDI 與 MusicXML 匯出",
-      body: "下載 .mid 可直接拖進 Ableton Live / Logic / FL Studio 繼續深加工；下載 .musicxml 可用打譜軟體開啟看鼓譜和旋律譜。",
+      body: "下載 .mid 可直接拖進 Ableton Live / Logic / FL Studio 進一步後製；下載 .musicxml 可用打譜軟體開啟看鼓譜和旋律譜。",
     },
     projectSlots: {
       title: "機內 Project 1–9（專案槽位）",
@@ -644,7 +644,7 @@ export const zhTWMessages: Messages = {
     },
     rootNote: {
       title: "根音 Root Note",
-      body: "告訴 EP-133 這段採樣本身本來是什麼音高，方便後續用 12 個鍵彈出準音階。選 auto 會讓系統自動辨識音高。",
+      body: "告訴 EP-133 這段採樣本來是什麼音高，方便後續用 12 個鍵彈出準音階。選 auto 會讓系統自動辨識音高。",
     },
     lufs: {
       title: "LUFS 響度與 Peak 峰值",
@@ -673,7 +673,7 @@ export const zhTWMessages: Messages = {
     },
     backup: {
       title: "Backup 全機備份",
-      body: "把 EP-133 機身裡的所有採樣安穩備份到電腦本機（未變動過的槽位會自動跳過），以後隨時敢放心折騰音色。",
+      body: "把 EP-133 機身裡的所有採樣安穩備份到電腦本機（未變動過的槽位會自動跳過），以後隨時都能放心調整音色。",
     },
     aliases: {
       title: "Aliases 音色別名",
