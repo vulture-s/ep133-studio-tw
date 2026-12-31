@@ -518,6 +518,11 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
         const velocity = bytes[2] ?? 0;
         const on = cmd === 0x90 && velocity > 0;
         emit({ type: "device_note", time: nowSeconds(), on, note, channel: ch, velocity });
+      } else if (cmd === 0xb0) {
+        const ch = (first & 0x0f) + 1;
+        const controller = bytes[1] ?? 0;
+        const value = bytes[2] ?? 0;
+        emit({ type: "device_cc", time: nowSeconds(), channel: ch, controller, value });
       }
     }
   }

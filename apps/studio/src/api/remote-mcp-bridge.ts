@@ -1,5 +1,7 @@
 import { getStudioTransport } from "@/api/client";
+import { getPerformanceBuffer, runListeningWindow } from "@/api/performance-buffer";
 import type { PadSetParams, SoundDesign } from "@/api/types";
+import { useDeviceStore } from "@/stores/device-store";
 import { useEditorStore } from "@/stores/editor-store";
 import { useSampleBankStore } from "@/stores/sample-bank-store";
 import { useStudioStore } from "@/stores/studio-store";
@@ -400,6 +402,44 @@ export async function executeRemoteMcpTool(
       }
       store.clearPadOverride(pad);
       return { pad, sampleId: null, activeOverrides: useSampleBankStore.getState().padOverrides };
+    }
+
+    case "get_live_performance_log":
+      return getPerformanceBuffer().getRecentLog({
+        lastSeconds: asOptionalNumber(args.last_seconds) ?? undefined,
+        maxEvents: asOptionalNumber(args.max_events) ?? undefined,
+        includeCC: typeof args.include_cc === "boolean" ? args.include_cc : true,
+      });
+
+    case "start_listening_window":
+      return runListeningWindow({
+        durationBars: asOptionalNumber(args.duration_bars),
+        bpm: asOptionalNumber(args.bpm),
+        countInBars: asOptionalNumber(args.count_in_bars) ?? undefined,
+        durationSeconds: asOptionalNumber(args.duration_seconds),
+        waitForComplete: typeof args.wait_for_complete === "boolean" ? args.wait_for_complete : true,
+        latencyCompensationMs: asOptionalNumber(args.latency_compensation_ms) ?? 0,
+      });
+
+    case "analyze_timing_snapshot": {
+      const state = useStudioStore.getState();
+      const deviceBpm = useDeviceStore.getState().deviceTransport?.bpm ?? null;
+      return getPerformanceBuffer().analyzeTiming({
+        sessionId: asOptionalString(args.session_id) ?? null,
+        lastSeconds: asOptionalNumber(args.last_seconds) ?? undefined,
+        latencyCompensationMs: asOptionalNumber(args.latency_compensation_ms) ?? 0,
+        pass: state.pass,
+        deviceBpm,
+      });
+    }
+
+    case "get_device_telemetry_status": {
+      const state = await transport.getState();
+      return getPerformanceBuffer().getTelemetryStatus({
+        connected: state.connection.connected,
+        port: state.connection.port,
+        simulated: state.connection.simulated,
+      });
     }
 
     default:

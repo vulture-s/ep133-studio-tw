@@ -252,6 +252,10 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
             }
             break;
           }
+          case "device_cc": {
+            realtimeBus.emitDeviceCc(event);
+            break;
+          }
           case "activity": {
             set((s) => ({
               activity: appendActivity(s.activity, event),

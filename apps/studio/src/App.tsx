@@ -1,6 +1,7 @@
 import { MotionConfig } from "@ep133/ui/motion";
 import { Tabs, TabsPanel } from "@ep133/ui/tabs";
 import { lazy, Suspense, useEffect, useState } from "react";
+import { subscribePerformanceBuffer } from "@/api/performance-buffer";
 import { Ep133Unit } from "@/components/beat/Ep133Unit";
 import { PatternEditor } from "@/components/beat/PatternEditor";
 import { PatternList } from "@/components/beat/PatternList";
@@ -117,12 +118,14 @@ export function App() {
   useEffect(() => {
     const stopPads = usePadsStore.getState().subscribeEvents();
     const stopDevice = useDeviceStore.getState().subscribeEvents();
+    const stopPerf = subscribePerformanceBuffer();
     const stop = bootstrap();
     useEditorStore.getState().init();
     useSongStore.getState().init();
     return () => {
       stopPads();
       stopDevice();
+      stopPerf();
       stop();
     };
   }, [bootstrap]);

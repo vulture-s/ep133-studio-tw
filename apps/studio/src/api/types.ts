@@ -617,6 +617,7 @@ export type StudioEvent =
   | { type: "queued"; time: number; label: string; starts_in: number }
   | { type: "note"; time: number; on: boolean; note: number; channel: number; velocity: number }
   | { type: "device_note"; time: number; on: boolean; note: number; channel: number; velocity: number }
+  | { type: "device_cc"; time: number; channel: number; controller: number; value: number }
   | { type: "samples"; time: number; stage: "listed" | "changed"; count?: number }
   | {
       type: "upload";
