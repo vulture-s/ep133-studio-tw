@@ -73,14 +73,13 @@ function readStoredRelayUrl(): string {
 }
 
 function readStoredAllowDeviceWrites(): boolean {
-  if (typeof window === "undefined") return true;
+  if (typeof window === "undefined") return false;
   try {
-    const raw = window.localStorage.getItem(DEVICE_WRITES_STORAGE_KEY);
-    if (raw === "0") return false;
+    return window.localStorage.getItem(DEVICE_WRITES_STORAGE_KEY) === "1";
   } catch {
     // Ignore storage access errors.
   }
-  return true;
+  return false;
 }
 
 export function normalizeHttpBase(relayUrl: string): string {

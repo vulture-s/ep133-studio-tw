@@ -38,7 +38,7 @@ function assertDeviceWritesAllowed(
   const isHardwareUploadKit = tool === "make_kit" && Boolean(args.upload);
   if (HARDWARE_WRITE_TOOLS.has(tool) || isHardwareUploadKit) {
     throw new Error(
-      `Hardware write tool '${tool}' is blocked because Hardware Write Protection is off. Enable device writes in the Studio Remote MCP drawer to allow modifying connected EP-133 hardware.`,
+      `Hardware write tool '${tool}' is blocked because device writes are disabled. Enable device writes in the Studio Remote MCP drawer to allow modifying connected EP-133 hardware.`,
     );
   }
 }

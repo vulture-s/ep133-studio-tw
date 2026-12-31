@@ -4,6 +4,22 @@ import { MCP_TOOLS } from "./tools";
 export { McpRelayRoom };
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{24,64}$/;
+const DEFAULT_WS_ORIGINS = new Set(["https://vulture-s.github.io", "app://studio"]);
+const LOCAL_WS_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+function isAllowedWsOrigin(origin: string | null, env: Env): boolean {
+  if (!origin) return true;
+  if (DEFAULT_WS_ORIGINS.has(origin) || LOCAL_WS_ORIGIN_RE.test(origin)) return true;
+  const extra = (env as unknown as { ALLOWED_WS_ORIGINS?: string }).ALLOWED_WS_ORIGINS;
+  if (typeof extra === "string" && extra.trim().length > 0) {
+    const allowed = extra
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (allowed.includes(origin)) return true;
+  }
+  return false;
+}
 
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -65,6 +81,9 @@ export default {
       const stub = env.RELAY_ROOM.getByName(token);
 
       if (route === "ws") {
+        if (!isAllowedWsOrigin(request.headers.get("Origin"), env)) {
+          return jsonResponse({ ok: false, error: "Forbidden WebSocket origin." }, 403);
+        }
         // WebSocket upgrade response (101) cannot be cloned with CORS header wrappers.
         return stub.fetch(request);
       }

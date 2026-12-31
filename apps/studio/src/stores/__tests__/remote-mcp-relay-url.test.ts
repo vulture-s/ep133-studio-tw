@@ -30,4 +30,15 @@ describe("remote MCP relay URL default", () => {
     window.localStorage.setItem(KEY, "http://127.0.0.1:8787");
     expect(await freshRelayUrl()).toBe("http://127.0.0.1:8787");
   });
+
+  it("defaults allowDeviceWrites to false (fail-closed) until explicitly enabled", async () => {
+    vi.resetModules();
+    const { useRemoteMcpStore } = await import("@/stores/remote-mcp-store");
+    expect(useRemoteMcpStore.getState().allowDeviceWrites).toBe(false);
+
+    window.localStorage.setItem("koii-studio.remoteMcpAllowDeviceWrites", "1");
+    vi.resetModules();
+    const enabled = await import("@/stores/remote-mcp-store");
+    expect(enabled.useRemoteMcpStore.getState().allowDeviceWrites).toBe(true);
+  });
 });
