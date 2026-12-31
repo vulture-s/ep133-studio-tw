@@ -86,7 +86,7 @@ export type FaderSupport =
   | "audio"
   /** Applied to the browser synth, but only approximately (近似). */
   | "approx"
-  /** Kept and shown on the screen only (近似): FX lands in P6, TIME / MOD have no audio path. */
+  /** Kept and shown on the screen only (近似): TIME / MOD have no audio path. */
   | "stored";
 
 export const FADER_SUPPORT: readonly FaderSupport[] = [
@@ -95,7 +95,7 @@ export const FADER_SUPPORT: readonly FaderSupport[] = [
   "stored", // TIME
   "audio", // LPF
   "audio", // HPF
-  "stored", // →FX (P6 wires the FX engine)
+  "audio", // →FX (wired to BrowserSynth.setFxSend)
   "approx", // ATK
   "approx", // REL
   "audio", // PAN

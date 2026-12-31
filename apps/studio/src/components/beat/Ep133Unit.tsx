@@ -677,7 +677,7 @@ export function Ep133Unit({
           }
         }, MIN_LIT_MS + 15);
         levelsRef.current[effect.group] = Math.max(levelsRef.current[effect.group], 0.85);
-        // P5 midi page: the root note is where the sound plays at its own pitch (C3 = 60 default).
+        // P5 midi page: the root note is where the sound plays at its own pitch (C4 = 60 default).
         const rootShift =
           60 - paramsOf(panelRef.current.soundParams, `${effect.group}${effect.pad}`).rootNote;
         useEditorStore

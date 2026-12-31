@@ -232,7 +232,7 @@ describe("P5 sound edit (5.7–5.14)", () => {
   it("5.12 midi page: X = channel, Y = root note", () => {
     const r = run([knob("x", 10), knob("y", 62)], edit(4));
     expect(r.state.soundParams["A."]).toMatchObject({ midiChannel: 10, rootNote: 62 });
-    expect(ofType(r.effects, "screen").at(-1)?.value).toBe("A. · D3");
+    expect(ofType(r.effects, "screen").at(-1)?.value).toBe("A. · D4");
   });
 
   it("5.13 mute group page: pads join / leave their group's mute group", () => {

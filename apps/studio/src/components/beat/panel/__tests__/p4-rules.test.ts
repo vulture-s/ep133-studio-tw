@@ -148,11 +148,14 @@ describe("P4 — FADER key and fader (§4.5, §9.4)", () => {
     expect(ofType(released.effects, "faderHints")[0]).toMatchObject({ pads: [], current: null });
   });
 
-  it("10.4: values that Studio cannot play are stored and flagged (TIME / MOD / →FX)", () => {
+  it("10.4: values that Studio cannot play are stored and flagged (TIME / MOD); →FX is audio", () => {
     const s = run([down("FADER"), pad("9"), padUp("9"), up("FADER")]).state;
     const r = run(fader(70), s);
     expect(r.state.faderValues.A[PARAM.TIME]).toBe(70);
     expect(lastScreen(r.effects)?.status).toBe("faderValueStored");
+    const fx = run(fader(55), run([down("FADER"), pad("6"), padUp("6"), up("FADER")]).state);
+    expect(fx.state.faderValues.A[PARAM.FX]).toBe(55);
+    expect(lastScreen(fx.effects)?.status).toBe("faderValue");
     const atk = run(fader(40), run([down("FADER"), pad("1"), padUp("1"), up("FADER")]).state);
     expect(lastScreen(atk.effects)?.status).toBe("faderValueApprox");
   });
@@ -187,12 +190,23 @@ describe("P4 — FADER key and fader (§4.5, §9.4)", () => {
     expect(groupMix(FADER_DEFAULTS, 35).gain).toBeCloseTo(0.35);
   });
 
-  it("10.7: in FX mode the fader is the group's FX send (stored for P6)", () => {
+  it("10.7: in FX mode the fader is the group's FX send, and RECORD + fader automates PARAM.FX", () => {
     const r = run(fader(64), initialPanelState(), { fxMode: true });
     expect(r.state.faderValues.A[PARAM.FX]).toBe(64);
     expect(r.state.faderValues.A[PARAM.LEVEL]).toBe(FADER_DEFAULTS[PARAM.LEVEL]);
     expect(lastScreen(r.effects)?.status).toBe("faderFxSend");
     expect(faderTarget(r.state, { ...baseCtx, fxMode: true })).toMatchObject({ kind: "fxSend", value: 64 });
+
+    const recFx = run([down("RECORD"), ...fader(72)], {
+      ...initialPanelState(),
+      mode: { kind: "FX" },
+      stepCursor: 3,
+    });
+    expect(recFx.state.faderValues.A[PARAM.FX]).toBe(72);
+    expect(recFx.state.faderValues.A[PARAM.LEVEL]).toBe(FADER_DEFAULTS[PARAM.LEVEL]);
+    expect(ofType(recFx.effects, "recordAutomation")).toEqual([
+      { type: "recordAutomation", group: "A", param: PARAM.FX, value: 72, step: 3 },
+    ]);
   });
 });
 

@@ -290,13 +290,17 @@ export const P4_RULES: PanelRule[] = [
     },
   }),
   rule({
-    // Hold RECORD + fader: record the movement (§9.4). Stopped = latched to the step cursor.
+    // Hold RECORD + fader: record the movement (§9.4, §11). Stopped = latched to the step cursor.
+    // In FX mode the fader targets PARAM.FX so RECORD + fader records FX send automation.
+    // Priority 200: above fx+fader:send (150), below group+fader:project-volume (300).
     id: "record+fader:automation",
     on: "faderSet",
     held: ["RECORD"],
+    priority: 200,
     run: (s, ev, ctx) => {
       const group = groupOf(ctx);
-      const param = assignedParam(s, group);
+      const inFx = (ctx.fxMode ?? false) || s.mode.kind === "FX";
+      const param = inFx ? PARAM.FX : assignedParam(s, group);
       const value = clamp(Math.round(ev.value), 0, 100);
       return {
         state: withValue(s, group, param, value),
@@ -318,8 +322,7 @@ export const P4_RULES: PanelRule[] = [
     },
   }),
   rule({
-    // FX mode: the fader sets the group's FX send (§11). Stored for P6; automation follows
-    // the same RECORD rule only in the normal fader mode (推定).
+    // FX mode: the fader sets the group's FX send (§11).
     id: "fx+fader:send",
     on: "faderSet",
     when: (s, ctx) => (ctx.fxMode ?? false) || s.mode.kind === "FX",
