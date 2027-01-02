@@ -173,6 +173,10 @@ describe("ep133-mcp-relay", () => {
     const listJson = (await listRes.json()) as { result: { tools: Array<{ name: string }> } };
     expect(listJson.result.tools.map((t) => t.name)).toContain("save_pattern");
     expect(listJson.result.tools.map((t) => t.name)).toContain("list_sample_bank");
+    expect(listJson.result.tools.map((t) => t.name)).toContain("get_live_performance_log");
+    expect(listJson.result.tools.map((t) => t.name)).toContain("start_listening_window");
+    expect(listJson.result.tools.map((t) => t.name)).toContain("analyze_timing_snapshot");
+    expect(listJson.result.tools.map((t) => t.name)).toContain("get_device_telemetry_status");
   });
 
   it("returns clear isError message when browser tab is offline", async () => {

@@ -2,11 +2,13 @@ import type { PlaybackPass, StudioEvent } from "@/api/types";
 
 export type NoteEvent = Extract<StudioEvent, { type: "note" }>;
 export type DeviceNoteEvent = Extract<StudioEvent, { type: "device_note" }>;
+export type DeviceCcEvent = Extract<StudioEvent, { type: "device_cc" }>;
 
 type Listener<T> = (payload: T) => void;
 
 const noteListeners = new Set<Listener<NoteEvent>>();
 const deviceNoteListeners = new Set<Listener<DeviceNoteEvent>>();
+const deviceCcListeners = new Set<Listener<DeviceCcEvent>>();
 const passListeners = new Set<Listener<PlaybackPass | null>>();
 const serverEventListeners = new Set<Listener<StudioEvent>>();
 
@@ -24,6 +26,13 @@ export const realtimeBus = {
   },
   emitDeviceNote(event: DeviceNoteEvent): void {
     for (const listener of deviceNoteListeners) listener(event);
+  },
+  onDeviceCc(listener: Listener<DeviceCcEvent>): () => void {
+    deviceCcListeners.add(listener);
+    return () => deviceCcListeners.delete(listener);
+  },
+  emitDeviceCc(event: DeviceCcEvent): void {
+    for (const listener of deviceCcListeners) listener(event);
   },
   onPass(listener: Listener<PlaybackPass | null>): () => void {
     passListeners.add(listener);

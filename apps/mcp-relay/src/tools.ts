@@ -394,6 +394,56 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
       required: ["pad"],
     },
   },
+
+  // Live Performance Monitoring (Read-Only Pull)
+  {
+    name: "get_live_performance_log",
+    description:
+      "Read recent live MIDI pad hits, velocities, and thinned fader CC gestures from Studio's rolling 60-second background buffer (read-only).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        last_seconds: { type: "number", minimum: 1, maximum: 60, default: 15 },
+        max_events: { type: "integer", minimum: 1, maximum: 500, default: 120 },
+        include_cc: { type: "boolean", default: true },
+      },
+    },
+  },
+  {
+    name: "start_listening_window",
+    description:
+      "Start a bounded practice capture window (clamped to <=20s so it completes within the 30s MCP timeout). With wait_for_complete=true (default), waits until the window finishes and returns timing/velocity analysis.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        duration_bars: { type: ["integer", "null"], minimum: 1, maximum: 8, default: 4 },
+        bpm: { type: ["number", "null"], minimum: 20, maximum: 300 },
+        count_in_bars: { type: "integer", minimum: 0, maximum: 2, default: 1 },
+        duration_seconds: { type: ["number", "null"], minimum: 1, maximum: 20 },
+        wait_for_complete: { type: "boolean", default: true },
+        latency_compensation_ms: { type: "number", default: 0 },
+      },
+    },
+  },
+  {
+    name: "analyze_timing_snapshot",
+    description:
+      "Compute structured timing offsets (ms early/late), jitter, low-velocity (<25) hit warnings, per-pad velocity stats, and a 16th-note grid distribution from recent live input or a listening session (read-only).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        session_id: { type: ["string", "null"] },
+        last_seconds: { type: "number", minimum: 1, maximum: 60, default: 15 },
+        latency_compensation_ms: { type: "number", default: 0 },
+      },
+    },
+  },
+  {
+    name: "get_device_telemetry_status",
+    description:
+      "Inspect EP-133 Web MIDI connection health, last MIDI arrival age, MIDI clock detection, buffered event count, and browser tab visibility state (to detect background throttling).",
+    inputSchema: { type: "object", properties: {} },
+  },
 ];
 
 const TOOL_MAP = new Map<string, McpToolDefinition>(MCP_TOOLS.map((t) => [t.name, t]));

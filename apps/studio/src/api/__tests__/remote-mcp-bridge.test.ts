@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getStudioTransport, setStudioTransport } from "@/api/client";
+import { getPerformanceBuffer } from "@/api/performance-buffer";
 import { executeRemoteMcpTool } from "@/api/remote-mcp-bridge";
 import type { StudioTransport } from "@/api/transport";
 import { useEditorStore } from "@/stores/editor-store";
@@ -141,5 +142,47 @@ describe("executeRemoteMcpTool", () => {
 
     await executeRemoteMcpTool("assign_pad_sample", { pad: "A.", sample_id: null });
     expect(clearPadOverride).toHaveBeenCalledWith("A.");
+  });
+
+  it("exposes read-only live performance monitoring tools even when device writes are blocked", async () => {
+    const buf = getPerformanceBuffer();
+    buf.reset();
+    buf.recordNote(36, 110, true, 1, "midi");
+    buf.recordNote(39, 15, true, 1, "midi");
+    buf.recordCc(74, 88, 1, "midi");
+
+    const log = (await executeRemoteMcpTool(
+      "get_live_performance_log",
+      { last_seconds: 15 },
+      { allowDeviceWrites: false },
+    )) as { events: Array<{ type: string }> };
+    expect(log.events.length).toBe(3);
+
+    const analysis = (await executeRemoteMcpTool(
+      "analyze_timing_snapshot",
+      { last_seconds: 15 },
+      { allowDeviceWrites: false },
+    )) as { totalHits: number; lowVelocityHits: number; lowVelocityPads: string[] };
+    expect(analysis.totalHits).toBe(2);
+    expect(analysis.lowVelocityHits).toBe(1);
+    expect(analysis.lowVelocityPads).toEqual(["A1"]);
+
+    const started = (await executeRemoteMcpTool(
+      "start_listening_window",
+      { duration_seconds: 4, wait_for_complete: false },
+      { allowDeviceWrites: false },
+    )) as { status: string; session: { durationMs: number } };
+    expect(started.status).toBe("listening");
+    expect(started.session.durationMs).toBe(4000);
+
+    const telemetry = (await executeRemoteMcpTool(
+      "get_device_telemetry_status",
+      {},
+      { allowDeviceWrites: false },
+    )) as { connected: boolean; bufferedEvents: number; activeListeningSession: { id: string } | null };
+    expect(telemetry.connected).toBe(true);
+    expect(telemetry.bufferedEvents).toBe(3);
+    expect(telemetry.activeListeningSession).not.toBeNull();
+    buf.reset();
   });
 });
