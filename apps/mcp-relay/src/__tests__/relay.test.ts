@@ -110,6 +110,14 @@ describe("ep133-mcp-relay", () => {
     const getMcp = await worker.fetch(new Request(`https://relay.test/mcp/${VALID_TOKEN}`), env);
     expect(getMcp.status).toBe(405);
     expect(getMcp.headers.get("Allow")).toBe("POST, OPTIONS");
+
+    const badOriginWs = await worker.fetch(
+      new Request(`https://relay.test/ws/${VALID_TOKEN}`, {
+        headers: { Upgrade: "websocket", Origin: "https://evil.example" },
+      }),
+      env,
+    );
+    expect(badOriginWs.status).toBe(403);
   });
 
   it("handles initialize, notifications/initialized, ping, and tools/list", async () => {

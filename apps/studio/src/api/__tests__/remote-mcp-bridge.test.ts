@@ -46,11 +46,11 @@ describe("executeRemoteMcpTool", () => {
   it("blocks hardware write tools when allowDeviceWrites is false", async () => {
     await expect(
       executeRemoteMcpTool("set_pad", { pad: "A.", sound: 10 }, { allowDeviceWrites: false }),
-    ).rejects.toThrow("Hardware Write Protection is off");
+    ).rejects.toThrow("device writes are disabled");
 
     await expect(
       executeRemoteMcpTool("make_kit", { style: "808", upload: true }, { allowDeviceWrites: false }),
-    ).rejects.toThrow("Hardware Write Protection is off");
+    ).rejects.toThrow("device writes are disabled");
 
     // Non-uploading make_kit stays allowed
     await executeRemoteMcpTool("make_kit", { style: "808", upload: false }, { allowDeviceWrites: false });

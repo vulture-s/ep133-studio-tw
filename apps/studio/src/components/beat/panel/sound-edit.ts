@@ -9,6 +9,7 @@
  *
  * Pure: no audio, no stores.
  */
+import { noteName as coreNoteName } from "@ep133/core/device";
 import { STORAGE_PREFIX } from "@/domain/storage";
 import type { PlayMode } from "./panel-machine";
 
@@ -30,7 +31,7 @@ export interface SoundParams {
   timeMode: TimeMode;
   sampleBpm: number;
   bars: number;
-  /** Page 5 (midi): channel 1–16, root note (MIDI 0–127, 60 = C3 推定). */
+  /** Page 5 (midi): channel 1–16, root note (MIDI 0–127, 60 = C4 per @ep133/core/device). */
   midiChannel: number;
   rootNote: number;
   /** Page 6 (mute group): this pad is in its group's mute group. */
@@ -79,10 +80,9 @@ export function paramsOf(all: Readonly<Record<string, SoundParams>>, label: stri
   return all[label] ?? DEFAULT_SOUND_PARAMS;
 }
 
-const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-/** MIDI note → "C3" style (60 = C3, the convention used by KEYS in P3). */
+/** MIDI note → scientific pitch name (60 = C4, matching @ep133/core/device and P3 KEYS). */
 export function noteName(note: number): string {
-  return `${NOTE_NAMES[((note % 12) + 12) % 12]}${Math.floor(note / 12) - 2}`;
+  return coreNoteName(note);
 }
 
 /** What the browser synth needs to play a pad with these parameters. */
